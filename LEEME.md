@@ -1,4 +1,4 @@
-# Tennis SillaCoach — Interfaz móvil y consulta al coach (v36)
+# Tennis SillaCoach — Interfaz móvil y consulta al coach (v37)
 
 ## Actualizar en GitHub Pages
 1. Descomprime este ZIP. Publica los archivos de la raíz en la misma carpeta del repositorio existente que contiene index.html.
@@ -8,7 +8,7 @@
 5. La interfaz actualizada muestra cuatro botones abajo: Partido, Historial, Estadística y Más. En Más están Jugador y Rivales.
 6. Abre un resumen antiguo y tu perfil. Luego comprueba que la app abra en modo avión. No borres los datos del sitio, no desinstales ni cambies de navegador o dirección: los datos permanecen en el almacenamiento local del dispositivo.
 
-No se modificaron las claves ni el formato de almacenamiento, la identidad de la PWA o las ponderaciones de Evolución del set. La caché de archivos pasa de v35 a v36; eliminar una caché antigua no elimina localStorage.
+No se modificaron las claves ni el formato de almacenamiento, la identidad de la PWA o las ponderaciones de Evolución del set. La caché de archivos pasa de v36 a v37; eliminar una caché antigua no elimina localStorage.
 
 ## Antes de jugar y durante el partido
 - Agregar rival permite guardar su ficha y volver a la preparación con ese rival seleccionado.
@@ -18,7 +18,7 @@ No se modificaron las claves ni el formato de almacenamiento, la identidad de la
 - El descanso dura 90 segundos; entre sets, 120. Iniciar juego permite acortarlo. Al agotarse, el tiempo efectivo se reanuda automáticamente.
 
 ## Historial y Estadística
-- El historial muestra tarjetas; Filtros conserva fechas, rival, Ranking/Liga y H2H. Tabla completa mantiene la consulta en columnas. Editar y Eliminar siguen disponibles.
+- El historial muestra únicamente Filtros y la tabla completa, siempre visible. Conserva fechas, rival, Ranking/Liga y H2H, y los botones Ver Resumen, Editar y Eliminar por fila.
 - Ver resumen conserva la nota, glosa y recomendación por set. El recorrido visual usa exclusivamente parciales registrados. El desglose y los contadores se pueden desplegar.
 - Editar el marcador o los contadores recalcula el análisis. Una secuencia incompatible o datos ausentes dejan una nota provisional; no se inventa una secuencia para un partido antiguo.
 - Estadística destaca victorias, sets ganados y nota media de los sets definitivos. El gráfico muestra hasta las últimas seis notas; toca una para ver fecha, rival y set. La tabla de totales y duraciones sigue disponible.
@@ -36,6 +36,9 @@ context.js contiene las funciones reutilizables matchContext, buildConsultation 
 Pendiente verificar actualización real desde GitHub Pages, sonido, uso bajo sol, bloqueo de pantalla, portapapeles del dispositivo y apertura real de ChatGPT. La apertura de sitios externos estuvo bloqueada en el navegador de pruebas; el destino y la creación de la pestaña se comprobaron interceptando la navegación.
 
 ## Nota partido — versión 36
-La tabla del Historial incorpora Nota partido inmediatamente después de Duración. También aparece en cada tarjeta. Se calcula al abrir el historial como el promedio de las notas de todos los sets jugados, con igual ponderación para cada set: un tercero normal, tie-break a 7 o súper tie-break a 10 cuenta como un set más. Se redondea el promedio al entero más cercano. No se agregan sets sin jugar.
+La tabla del Historial incorpora Nota partido inmediatamente después de Duración.  Se calcula al abrir el historial como el promedio de las notas de todos los sets jugados, con igual ponderación para cada set: un tercero normal, tie-break a 7 o súper tie-break a 10 cuenta como un set más. Se redondea el promedio al entero más cercano. No se agregan sets sin jugar.
 Si alguna nota es provisional, el promedio también lo es y se muestra junto con el promedio del máximo evaluado, sin extrapolarlo a 100. Los ceros confirmados se incluyen. Editar un set actualiza la nota al volver al historial.
-Para comprobar la actualización busca Nota partido en una tarjeta o abre Tabla completa: la columna estará entre Duración y Acciones. Sube todos los archivos del ZIP al repositorio existente, no solo index.html. Abre el enlace con conexión, cierra la app y vuelve a abrirla. No borres los datos del sitio.
+Para comprobar la actualización busca Nota partido en la tabla: la columna está entre Duración y Acciones. Sube todos los archivos del ZIP al repositorio existente, no solo index.html. Abre el enlace con conexión, cierra la app y vuelve a abrirla. No borres los datos del sitio.
+
+## Historial simplificado — versión 37
+Se eliminaron las tarjetas individuales de partidos. Al entrar en Historial se muestran los filtros desplegados y la tabla completa directamente, sin tener que abrir otra sección. Se conservan las acciones por fila, Nota partido y Agregar partido anterior. En pantallas estrechas puedes desplazar horizontalmente la tabla o girar el teléfono. No se borran registros: el cambio afecta únicamente a su presentación.

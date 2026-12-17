@@ -32,3 +32,6 @@ No se publicó en el repositorio del usuario. Las pruebas usaron datos represent
 
 ## Comprobación adicional de la versión 36
 Aprobadas: promedio de dos sets (60 y 80 → 70), tres sets con desempate decisivo (60, 80 y 100 → 80), cero válido, ausencia de sets y evaluación provisional. La columna se verificó inmediatamente después de Duración y la etiqueta también en las tarjetas. Se repitió el recorrido automatizado de móvil/escritorio y actualización PWA 35→36 con conservación del almacenamiento y apertura sin conexión. Pendiente confirmar la actualización en el Android físico del usuario.
+
+## Verificación específica de la versión 37
+Chrome a 360 × 780: ausencia de tarjetas individuales, filtros desplegados, tabla visible directamente, columna Nota partido, filtro por rival, apertura de Ver Resumen, edición y cancelación, y presencia del botón Eliminar por fila. Sin errores JavaScript ni desbordamiento horizontal de la página; la tabla conserva su desplazamiento horizontal interno. Pendiente comprobar la actualización real en Android.

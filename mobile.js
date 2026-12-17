@@ -38,18 +38,10 @@
  marker.insertBefore(get('matchName'),marker.firstChild);marker.insertBefore(get('closedSets'),get('matchName').nextSibling);marker.insertBefore(get('setLabel'),get('closedSets').nextSibling);marker.insertBefore(get('scores'),get('setLabel').nextSibling);marker.insertBefore(undo,get('scores').nextSibling);marker.insertBefore(get('thirdChoice'),undo.nextSibling);marker.insertBefore(get('confirmSet'),get('thirdChoice').nextSibling);marker.insertBefore(action,shotHeading);marker.append(soundSettings);
  const originalRender=renderScore;renderScore=function(){originalRender();const s=score(),points=!!(s.points||s.super||s.tieOnly);get('meUp').textContent=points?'Gané el punto':'Gané el game';get('rivalUp').textContent=points?'Perdí el punto':'Perdí el game';undo.textContent=points?'Deshacer último punto':'Deshacer último game';nextText.textContent=SillaContext.nextGame(active());};
  const originalTick=tick;tick=function(now=Date.now()){originalTick(now);document.body.classList.toggle('resting',active()?.restStarted!=null);};
- // Existing filters and optional table remain available below the cards.
- const historyScreen=get('historyScreen'),filters=el('details');filters.id='historyFilters';filters.append(el('summary','Filtros'));
+ // Filters and the full table are the only history presentation.
+ const historyScreen=get('historyScreen'),filters=el('details');filters.id='historyFilters';filters.open=true;filters.append(el('summary','Filtros'));
  const firstFilter=get('historyFrom').closest('.grid'),lastFilter=get('historyRival').closest('label');let n=firstFilter;while(n){const next=n.nextSibling;filters.append(n);if(n===lastFilter)break;n=next;}historyScreen.insertBefore(filters,get('h2h'));
- const originalHistory=openHistory;openHistory=function(){originalHistory();const root=get('history'),table=root.querySelector('.history-scroll');if(!table)return;
-  const cards=el('div',null,'history-cards');
-  const ordered=chronologicalHistory(),rows=periodRows(ordered,get('historyFrom').value,get('historyTo').value,get('historyType').value,get('historyRival').value);
-  for(const [i,m] of rows){const card=el('article',null,'card history-card');card.append(el('p','N.º '+(i+1)+' · '+new Date(m.start).toLocaleDateString('es-CL')+' · '+(m.kind||'Sin informar'),'muted'),el('h3',m.rivalName||'Rival sin registrar'),el('p',formatSets(m),'result'),el('p',(m.result||'Sin informar')+' · Ganador: '+winnerName(m)),el('p',(m.durationUnknown?'Duración sin registrar':clock(elapsed(m),true))+' · '+displayPoints(m)+' puntos','muted'));
-   card.append(el('p','Nota partido · '+SetEvolution.matchGrade(m).label));
-   const actions=el('div',null,'row');for(const [label,fn] of [['Ver resumen',()=>report(m)],['Editar',()=>openEdit(m)],['Eliminar',()=>{if(confirm('¿Eliminar este partido del historial?')&&writeHistory(data.history.filter(x=>x.number!==m.number)))openHistory();}]]){const b=el('button',label);b.onclick=fn;actions.append(b);}card.append(actions);cards.append(card);
-  }
-  const detail=el('details');detail.append(el('summary','Tabla completa'),table);root.append(cards,detail);
- };
+ historyScreen.insertBefore(el('h3','Tabla completa'),get('history'));
  get('tabHistory').onclick=openHistory;get('cancelEdit').onclick=openHistory;get('newMatch').onclick=openHistory;for(const id of ['historyRival','historyFrom','historyTo','historyType'])get(id).onchange=openHistory;
  function trajectory(s){const a=s.evolution??SetEvolution.calculate(s);if(!a.sequenceValid)return null;const seq=s.sequence,win=s.me>s.rival;const value=win?a.maximumDeficit:a.maximumLead;const peak=seq.findIndex(p=>win?p.rival-p.me===value:p.me-p.rival===value);const start=seq[Math.max(0,peak)];const crossing=seq.slice(peak+1).find(p=>win?p.me>p.rival:p.rival>p.me);const list=[start,crossing,seq.at(-1)].filter(Boolean);return [...new Set(list.map(p=>p.me+'–'+p.rival))].join(' → ');}
  const originalCard=evolutionCard;evolutionCard=function(s,i){const card=originalCard(s,i),path=trajectory(s);if(path)card.insertBefore(el('p',path,'trajectory'),card.children[1]);const detail=card.querySelector('details');detail.append(el('p','Contadores · '+['winners','errors','aces','doubleFaults'].map((k,i)=>['Winners','Errores no forzados','Aces','Dobles faltas'][i]+': '+(s.evolutionStats?.[k]??'Sin registrar')).join(' · ')));return card;};

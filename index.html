@@ -35,12 +35,12 @@ const active = () => data.active;
 const score = () => active().sets[active().set];
 const elapsed = (match, now = Date.now()) => {
  const end=match.end??now;
- const current=match.restStarted!=null?Math.max(0,Math.min(end,match.restStopped??end)-match.restStarted):0;
+ const current=match.restStarted!=null?Math.max(0,Math.min(end,match.restEnd??end,match.restStopped??end)-match.restStarted):0;
  return Math.max(0,end-match.start-(match.restTotal??0)-current);
 };
 function finishRest(match,now){
  if(match.restStarted==null)return;
- match.restTotal=(match.restTotal??0)+Math.max(0,Math.min(now,match.end??now)-match.restStarted);
+ match.restTotal=(match.restTotal??0)+Math.max(0,Math.min(now,match.end??now,match.restEnd??now)-match.restStarted);
  match.restStarted=null;match.restEnd=null;match.breathEnd=null;match.setBreakFor=null;
 }
 function save() {
@@ -67,9 +67,15 @@ function restLength(match){return match.setBreakFor===match.set ? 120000 : 90000
 function tick(now = Date.now()) {
   const match = active();
   if (!match) return;
+  const expired=match.restStarted!=null&&match.restEnd!=null&&now>=match.restEnd;
+  if(expired){
+   updateRestAlert(match,now);
+   finishRest(match,match.restEnd);
+   save();
+  }
   get('matchClock').textContent = clock(elapsed(match,now),true);
-  const remaining = match.restEnd === null ? restLength(match) : match.restEnd-now;
-  updateRestAlert(match,now);
+  const remaining = expired ? 0 : match.restEnd === null ? restLength(match) : match.restEnd-now;
+  if(!expired)updateRestAlert(match,now);
   get('restClock').textContent = clock(remaining);
   get('rest').textContent = match.restStarted!=null ? 'INICIAR JUEGO' : 'INICIAR DESCANSO';
   if (!get('breath').hidden) {

@@ -48,3 +48,4 @@ Historial: elige Desde y Hasta por mes/año. Ranking incluye Ranking y Liga. Lig
 Bajo el marcador están Winners y Errores no forzados del jugador, con contador y botones + y −. Cada set conserva sus valores y el siguiente empieza en cero. El detalle final incluye desglose y totales.
 Ver Resumen abre el informe guardado del partido, con golpes por set, cambios entre sets y balance de winners menos errores. Los partidos previos conservan sus datos y se analizan al abrirlos.
 El descanso finaliza automáticamente a los 90 o 120 segundos y reanuda el tiempo efectivo desde ese instante, incluso al reabrir más tarde. Iniciar juego permite volver antes. El botón vuelve a Iniciar descanso.
+Desarrollo del set: Winners, Errores no forzados, Aces y Dobles faltas, con controles compactos. Renombrar rivales actualiza los partidos vinculados. El número visible del partido es el siguiente código del historial.

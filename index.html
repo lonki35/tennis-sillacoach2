@@ -7,7 +7,7 @@
 .feeling-panel button[aria-pressed="true"]{background:#162b3e!important;color:#fff!important;-webkit-text-fill-color:#fff!important;outline:2px solid #111}
 .feeling-panel button:focus-visible{outline:3px solid #005fcc;outline-offset:2px}
 @media(forced-colors:active){.feeling-panel button{forced-color-adjust:none}}
-.plan-step{border:1px solid #777;border-radius:8px;padding:8px;margin:5px 0}.plan-step p{margin:3px 0 0}.quick-feel{margin:8px 0}.quick-feel .levels button{min-width:0}.nav{flex-wrap:wrap}.nav button{flex:1 1 42%}.stats-table td:not(:first-child){text-align:right}</style></head><body><main><header><img src="./icon-192.png" alt=""><h1>Tennis SillaCoach</h1></header><nav class="row nav" aria-label="Secciones"><button id="tabMatch" aria-pressed="true">Partido</button><button id="tabHistory" aria-pressed="false">Historial</button><button id="tabPlayer" aria-pressed="false">Jugador</button><button id="tabStats" aria-pressed="false">Estadística</button><button id="tabRivals" aria-pressed="false">Rivales</button></nav>
+.plan-step{border:1px solid #777;border-radius:8px;padding:8px;margin:5px 0}.plan-step p{margin:3px 0 0}.quick-feel{margin:8px 0}.quick-feel .levels button{min-width:0}.nav{flex-wrap:wrap}.nav button{flex:1 1 42%}.stats-table td:not(:first-child){text-align:right}#shotCounters .card{padding:7px;margin:5px 0;display:flex;align-items:center;justify-content:space-between;gap:6px}#shotCounters strong{font-size:.88rem;font-weight:600}#shotCounters .row{gap:5px}#shotCounters button{font-size:1.1rem;min-height:48px;min-width:48px}#shotCounters output{font-size:1.35rem!important;padding:2px 8px!important;min-width:40px;text-align:center}</style></head><body><main><header><img src="./icon-192.png" alt=""><h1>Tennis SillaCoach</h1></header><nav class="row nav" aria-label="Secciones"><button id="tabMatch" aria-pressed="true">Partido</button><button id="tabHistory" aria-pressed="false">Historial</button><button id="tabPlayer" aria-pressed="false">Jugador</button><button id="tabStats" aria-pressed="false">Estadística</button><button id="tabRivals" aria-pressed="false">Rivales</button></nav>
 <button id="install" class="wide" hidden>Instalar en Android</button><p id="notice" role="status"></p>
 <div id="clocks" class="clocks" hidden><div>PARTIDO<strong id="matchClock"></strong></div><div>DESCANSO<strong id="restClock"></strong></div></div>
 <section id="stats" hidden><h2>Estadística</h2><div class="history-scroll" tabindex="0" role="region" aria-label="Estadística de partidos"><table class="history-table stats-table"><thead><tr><th scope="col">Indicador</th><th scope="col">Total</th><th scope="col">Ganados</th><th scope="col">Perdidos</th><th scope="col">Rendimiento</th></tr></thead><tbody id="statsRows"></tbody></table></div><p id="statsNote" class="muted"></p></section><section id="player" hidden><h2>Datos del jugador</h2><img id="playerPhoto" hidden alt="Foto del jugador" style="width:96px;height:96px;object-fit:cover;border-radius:50%"><form id="playerForm"><label>Nombre<input class="edit-field" name="name" required maxlength="100"></label><label>Foto<input class="edit-field" name="photo" type="file" accept="image/*"></label><label>Edad<input class="edit-field" name="age" type="number" min="1" max="120"></label><label>Mano dominante<select name="hand"><option>Diestro</option><option>Zurdo</option></select></label><label>Revés<select name="backhand"><option>A una mano</option><option>A dos manos</option><option>Mixto</option></select></label><label>Uso del slice<select name="slice"><option>Bajo</option><option>Medio</option><option>Alto</option></select></label><button class="primary">GUARDAR PERFIL</button></form></section><section id="rivals" hidden><h2>Rivales</h2><form id="rivalForm"><label>Nombre<input class="edit-field" name="name" required maxlength="100"></label><label>Edad aproximada<input class="edit-field" name="age" type="number" min="1" max="120"></label><div id="rivalTechnical"></div><button class="primary">GUARDAR RIVAL</button><button type="button" id="newRival" class="wide">NUEVO RIVAL</button></form><div id="rivalList"></div></section><section id="setup"><h2>Antes de jugar</h2><form id="setupForm"><fieldset><legend>Datos del rival</legend>
@@ -15,7 +15,7 @@
 
 <label>Tipo de partido<select name="kind"><option>Amistoso</option><option>Liga</option><option selected>Ranking</option></select></label>
 <fieldset><legend>Objetivos del día · hasta cuatro</legend><label><input type="checkbox" name="goal" value="Asegurar el primer saque"> Asegurar el primer saque</label><label><input type="checkbox" name="goal" value="Jugar con margen"> Jugar con margen</label><label><input type="checkbox" name="goal" value="Elegir mejor cuándo subir a la red"> Elegir mejor cuándo subir a la red</label><label><input type="checkbox" name="goal" value="Probar más slices"> Probar más slices</label><label><input type="checkbox" name="goal" value="Jugar a devolver más"> Jugar a devolver más</label><label><input type="checkbox" name="goal" value="Probar passing shots"> Probar passing shots</label><label><input type="checkbox" name="goal" value="Probar más globos"> Probar más globos</label><label><input type="checkbox" name="goal" value="Probar los paralelos"> Probar los paralelos</label></fieldset><button class="primary">INICIAR PARTIDO</button></form></section><section id="historyScreen" hidden><h2>Historial</h2><button id="addPast" class="primary">Agregar partido anterior</button><div class="grid"><label>Desde mes/año<input class="edit-field" id="historyFrom" type="month" required></label><label>Hasta mes/año<input class="edit-field" id="historyTo" type="month" required></label></div><label>Consulta<select id="historyType" class="edit-field"><option value="">Histórico por rival</option><option value="ranking">Puntaje Ranking (incluye Liga)</option><option value="liga">Puntaje Liga</option></select></label><p id="historyPeriodError" role="alert"></p><p id="historyPoints" role="status"></p><label>Buscar por rival<select id="historyRival" class="edit-field"></select></label><p id="h2h" role="status"></p><div id="history"></div></section>
-<section id="marker" hidden><p id="matchName" class="profile"></p><details><summary>Perfil del rival</summary><p id="rivalProfile"></p></details><button class="wide" id="rest">INICIAR DESCANSO</button><label><input type="checkbox" id="restSound" checked> Sonido del descanso</label><button type="button" id="testRestSound">Probar pitido</button><p id="restStatus" role="status"></p><p class="card sets" id="closedSets"></p><h2 id="setLabel"></h2><div class="grid" id="scores"></div><div id="shotCounters"></div><button class="wide" id="undo">DESHACER ÚLTIMO CAMBIO</button><fieldset id="thirdChoice" hidden><legend>¿Cómo jugarán el tercer set?</legend><button type="button" data-third="normal">Set normal</button><button type="button" data-third="tie">Tie-break (7)</button><button type="button" data-third="super">Súper tie-break (10)</button></fieldset><button id="confirmSet" class="primary" hidden>GUARDAR RESULTADO DEL SET</button><button class="primary" id="next">SIGUIENTE: SENSACIONES</button><button class="wide" id="finish">FINALIZAR PARTIDO</button></section>
+<section id="marker" hidden><p id="matchName" class="profile"></p><details><summary>Perfil del rival</summary><p id="rivalProfile"></p></details><button class="wide" id="rest">INICIAR DESCANSO</button><label><input type="checkbox" id="restSound" checked> Sonido del descanso</label><button type="button" id="testRestSound">Probar pitido</button><p id="restStatus" role="status"></p><p class="card sets" id="closedSets"></p><h2 id="setLabel"></h2><div class="grid" id="scores"></div><h3>Desarrollo del set</h3><div id="shotCounters"></div><button class="wide" id="undo">DESHACER ÚLTIMO CAMBIO</button><fieldset id="thirdChoice" hidden><legend>¿Cómo jugarán el tercer set?</legend><button type="button" data-third="normal">Set normal</button><button type="button" data-third="tie">Tie-break (7)</button><button type="button" data-third="super">Súper tie-break (10)</button></fieldset><button id="confirmSet" class="primary" hidden>GUARDAR RESULTADO DEL SET</button><button class="primary" id="next">SIGUIENTE: SENSACIONES</button><button class="wide" id="finish">FINALIZAR PARTIDO</button></section>
 <section id="breath" hidden><h2>PAUSA Y RESPIRA</h2><div class="orb" aria-hidden="true"></div><p id="cue"></p><p id="breathSeconds"></p><button class="primary" id="skip">SALTAR</button></section>
 <section id="feel" hidden><h2>¿Cómo vas?</h2><form id="feelForm"><div id="feelingControls"></div><button id="omitFeelings" class="wide" type="button" hidden>Omitir pendientes</button><p id="feelAlert" class="card" role="status"></p><details id="rivalReading"><summary>Cómo juega el rival</summary><label>Rival sirviendo<select name="rivalServing"><option value="">Sin observar</option><option value="strong">Primer saque dominante</option><option value="second">Segundo saque atacable</option><option value="irregular">Saque irregular</option></select></label><label>Rival recibiendo<select name="rivalReturning"><option value="">Sin observar</option><option value="deep">Devolución profunda</option><option value="short">Devolución corta</option><option value="direction">Le cuesta una dirección concreta</option></select></label><label>Patrón de juego en cancha<select name="rivalPattern"><option value="">Sin observar</option><option value="baseline">Juega de fondo</option><option value="net">Sube frecuentemente a la red</option><option value="short">Sube tras una pelota corta</option><option value="mixed">Alterna fondo y red</option></select></label></details><details id="optional"><summary>Agregar una observación</summary><div class="grid"><label>Jugador<select name="who"><option>Yo</option><option>Rival</option></select></label><label>Golpe<select name="shot"><option>Saque</option><option>Golpes ganadores</option><option>Red</option><option>Revés</option><option>Paralelo</option></select></label></div><label>Cómo está funcionando<select name="quality"><option value="">Sin observar</option><option>Consistente</option><option>Inconsistente</option><option>Ganando puntos</option><option>Fallando</option></select></label><label id="sideLabel" hidden>Lado de origen mirando la red<select name="side"><option value="">Sin indicar</option><option>Izquierda</option><option>Derecha</option></select></label></details><button class="primary">VER RECOMENDACIÓN DE JUEGO</button></form><button class="wide" data-marker>VOLVER AL MARCADOR</button></section>
 <section id="advice" hidden><h2>Recomendación de Juego</h2><h2 id="adviceHorizon">Próximos dos games</h2><p id="momentum" role="status"></p><p id="adviceBasis" class="muted"></p><div class="card"><h3>Sirviendo</h3><div id="mainTip"></div><h3>Recibiendo</h3><div id="otherTip"></div></div><button class="primary" data-marker>VOLVER AL MARCADOR</button></section>
@@ -99,7 +99,7 @@ function renderScore() {
   get('rivalProfile').textContent = rivalProfile(match);
   renderShotCounters(match,completed);
   const finished = match.sets.map((set,index)=>SillaScore.winner(set)&&!(match.pendingSet&&index===match.set)?'Set '+(index+1)+' · '+SillaScore.label(set):'').filter(Boolean);
-  get('matchName').textContent = 'Partido N.º '+match.number+' · '+(match.rivalName||'Rival sin informar');
+  get('matchName').textContent = 'Partido N.º '+(data.history.length+1)+' · '+(match.rivalName||'Rival sin informar');
   get('closedSets').textContent = 'Sets jugados · '+(finished.join(' / ')||'Ninguno terminado');
   get('setLabel').textContent = completed ? 'Partido terminado' : 'Set '+(match.set+1)+(current.super?' · Súper tie-break':current.tieOnly?' · Tie-break (7)':points?' · Tie-break':' · Games');
   get('undo').disabled = !match.undo;
@@ -221,7 +221,7 @@ function describeRun(match){
 function renderShotCounters(match,completed){
  const root=get('shotCounters');root.replaceChildren();
  const current=match.shotsBySet?.[match.set]??{};
- for(const [key,title] of [['winners','Winners'],['errors','Errores no forzados']]){
+ for(const [key,title] of [['winners','Winners'],['errors','Errores no forzados'],['aces','Aces'],['doubleFaults','Dobles faltas']]){
   const card=document.createElement('div');card.className='card';
   const label=document.createElement('strong');label.textContent=title;
   const row=document.createElement('div');row.className='row';
@@ -235,7 +235,7 @@ function renderShotCounters(match,completed){
     const previous=match.shotsBySet;
     const copies=(previous??[]).map(item=>item?{...item}:item);
     copies[match.set]={winners:0,errors:0,...copies[match.set]};
-    copies[match.set][key]=Math.max(0,copies[match.set][key]+delta);
+    copies[match.set][key]=Math.max(0,(copies[match.set][key]??0)+delta);
     match.shotsBySet=copies;
     if(!save())match.shotsBySet=previous;
     renderScore();
@@ -428,11 +428,13 @@ function shotAnalysis(match){
  const lines=entries.map(item=>'Set '+(item.index+1)+' · Winners '+item.winners+' · Errores no forzados '+item.errors+' · Balance '+(item.winners-item.errors)+'.');
  for(let i=1;i<entries.length;i++){
   const previous=entries[i-1],current=entries[i];
-  for(const [key,label] of [['winners','Winners'],['errors','Errores no forzados']]){
+  for(const [key,label] of [['winners','Winners'],['errors','Errores no forzados'],['aces','Aces'],['doubleFaults','Dobles faltas']]){
+   if(current[key]==null||previous[key]==null)continue;
    const delta=current[key]-previous[key];
    lines.push('Set '+(previous.index+1)+' → '+(current.index+1)+' · '+label+' '+(delta>0?'aumentaron en '+delta:delta<0?'bajaron en '+(-delta):'se mantuvieron')+'.');
   }
  }
+ for(const [key,label] of [['aces','Aces'],['doubleFaults','Dobles faltas']]){const recorded=entries.filter(item=>item[key]!=null);for(const item of recorded)lines.push('Set '+(item.index+1)+' · '+label+' '+item[key]+'.');if(recorded.length)lines.push('Total registrado · '+label+' '+recorded.reduce((sum,item)=>sum+item[key],0)+'.');}
  const winners=entries.reduce((sum,item)=>sum+item.winners,0),errors=entries.reduce((sum,item)=>sum+item.errors,0);
  lines.push('Total · Winners '+winners+' · Errores no forzados '+errors+' · Balance '+(winners-errors)+'.');
  if(entries.length>1){
@@ -760,9 +762,13 @@ rivalForm.onsubmit=event=>{
  const fields=Object.fromEntries(new FormData(rivalForm)),name=fields.name.trim();
  if(!name){get('notice').textContent='Ingresa el nombre del rival.';return;}
  const rival={...fields,name,age:Number(fields.age)||null,id:editingRival??crypto.randomUUID()};
- const previous=data.rivals;
- data.rivals=[...(previous??[]).filter(item=>item.id!==rival.id),rival];
- if(!save()){data.rivals=previous;return;}
+ const previous=data;
+ const oldRival=(data.rivals??[]).find(item=>item.id===rival.id);
+ const norm=value=>(value??'').trim().normalize('NFC').toLocaleLowerCase('es');
+ const unique=oldRival&&(data.rivals??[]).filter(item=>norm(item.name)===norm(oldRival.name)).length===1;
+ const rename=match=>{const linked=match.rival?.id===rival.id||(!match.rival?.id&&unique&&norm(match.rivalName)===norm(oldRival.name));return linked?{...match,rivalName:name,rival:{...(match.rival??{}),id:rival.id,name}}:match;};
+ data={...data,rivals:[...(data.rivals??[]).filter(item=>item.id!==rival.id),rival],history:data.history.map(rename),active:data.active?rename(data.active):null};
+ if(!save()){data=previous;return;}
  editingRival=null;rivalForm.reset();refreshRivals();
  get('notice').textContent='Rival guardado';
 };
@@ -833,9 +839,12 @@ playerForm.onsubmit=async event=>{
    canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
    photo=canvas.toDataURL('image/jpeg',.8);
   }
-  const previous=data.player;
+  const previous=data;
+  data={...data};
   data.player={name,photo,age:Number(form.get('age'))||null,hand:form.get('hand'),backhand:form.get('backhand'),slice:form.get('slice')};
-  if(!save()){data.player=previous;return;}
+  data.history=data.history.map(match=>match.player?{...match,player:{...match.player,name}}:match);
+  if(data.active?.player)data.active={...data.active,player:{...data.active.player,name}};
+  if(!save()){data=previous;return;}
   get('tabPlayer').onclick();get('notice').textContent='Perfil guardado';
  }catch{get('notice').textContent='No se pudo leer la foto. Elige otra imagen.';}
  finally{button.disabled=false;}

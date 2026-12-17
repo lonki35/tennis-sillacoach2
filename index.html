@@ -15,13 +15,13 @@
 
 <label>Tipo de partido<select name="kind"><option>Amistoso</option><option>Liga</option><option selected>Ranking</option></select></label>
 <fieldset><legend>Objetivos del día · hasta cuatro</legend><label><input type="checkbox" name="goal" value="Asegurar el primer saque"> Asegurar el primer saque</label><label><input type="checkbox" name="goal" value="Jugar con margen"> Jugar con margen</label><label><input type="checkbox" name="goal" value="Elegir mejor cuándo subir a la red"> Elegir mejor cuándo subir a la red</label><label><input type="checkbox" name="goal" value="Probar más slices"> Probar más slices</label><label><input type="checkbox" name="goal" value="Jugar a devolver más"> Jugar a devolver más</label><label><input type="checkbox" name="goal" value="Probar passing shots"> Probar passing shots</label><label><input type="checkbox" name="goal" value="Probar más globos"> Probar más globos</label><label><input type="checkbox" name="goal" value="Probar los paralelos"> Probar los paralelos</label></fieldset><button class="primary">INICIAR PARTIDO</button></form></section><section id="historyScreen" hidden><h2>Historial</h2><button id="addPast" class="primary">Agregar partido anterior</button><div class="grid"><label>Desde mes/año<input class="edit-field" id="historyFrom" type="month" required></label><label>Hasta mes/año<input class="edit-field" id="historyTo" type="month" required></label></div><label>Consulta<select id="historyType" class="edit-field"><option value="">Histórico por rival</option><option value="ranking">Puntaje Ranking (incluye Liga)</option><option value="liga">Puntaje Liga</option></select></label><p id="historyPeriodError" role="alert"></p><p id="historyPoints" role="status"></p><label>Buscar por rival<select id="historyRival" class="edit-field"></select></label><p id="h2h" role="status"></p><div id="history"></div></section>
-<section id="marker" hidden><p id="matchName" class="profile"></p><details><summary>Perfil del rival</summary><p id="rivalProfile"></p></details><button class="wide" id="rest">INICIAR DESCANSO</button><label><input type="checkbox" id="restSound" checked> Sonido del descanso</label><button type="button" id="testRestSound">Probar pitido</button><p id="restStatus" role="status"></p><p class="card sets" id="closedSets"></p><h2 id="setLabel"></h2><div class="grid" id="scores"></div><h3>Desarrollo del set</h3><div id="shotCounters"></div><button class="wide" id="undo">DESHACER ÚLTIMO CAMBIO</button><fieldset id="thirdChoice" hidden><legend>¿Cómo jugarán el tercer set?</legend><button type="button" data-third="normal">Set normal</button><button type="button" data-third="tie">Tie-break (7)</button><button type="button" data-third="super">Súper tie-break (10)</button></fieldset><button id="confirmSet" class="primary" hidden>GUARDAR RESULTADO DEL SET</button><button class="primary" id="next">SIGUIENTE: SENSACIONES</button><button class="wide" id="finish">FINALIZAR PARTIDO</button></section>
+<section id="marker" hidden><p id="matchName" class="profile"></p><details><summary>Perfil del rival</summary><p id="rivalProfile"></p></details><button class="wide" id="rest">INICIAR DESCANSO</button><label><input type="checkbox" id="restSound" checked> Sonido del descanso</label><button type="button" id="testRestSound">Probar pitido</button><p id="restStatus" role="status"></p><p class="card sets" id="closedSets"></p><h2 id="setLabel"></h2><div class="grid" id="scores"></div><h3>Desarrollo del set</h3><div id="shotCounters"></div><div id="setEvolution" role="status"></div><button class="wide" id="undo">DESHACER ÚLTIMO CAMBIO</button><fieldset id="thirdChoice" hidden><legend>¿Cómo jugarán el tercer set?</legend><button type="button" data-third="normal">Set normal</button><button type="button" data-third="tie">Tie-break (7)</button><button type="button" data-third="super">Súper tie-break (10)</button></fieldset><button id="confirmSet" class="primary" hidden>GUARDAR RESULTADO DEL SET</button><button class="primary" id="next">SIGUIENTE: SENSACIONES</button><button class="wide" id="finish">FINALIZAR PARTIDO</button></section>
 <section id="breath" hidden><h2>PAUSA Y RESPIRA</h2><div class="orb" aria-hidden="true"></div><p id="cue"></p><p id="breathSeconds"></p><button class="primary" id="skip">SALTAR</button></section>
 <section id="feel" hidden><h2>¿Cómo vas?</h2><form id="feelForm"><div id="feelingControls"></div><button id="omitFeelings" class="wide" type="button" hidden>Omitir pendientes</button><p id="feelAlert" class="card" role="status"></p><details id="rivalReading"><summary>Cómo juega el rival</summary><label>Rival sirviendo<select name="rivalServing"><option value="">Sin observar</option><option value="strong">Primer saque dominante</option><option value="second">Segundo saque atacable</option><option value="irregular">Saque irregular</option></select></label><label>Rival recibiendo<select name="rivalReturning"><option value="">Sin observar</option><option value="deep">Devolución profunda</option><option value="short">Devolución corta</option><option value="direction">Le cuesta una dirección concreta</option></select></label><label>Patrón de juego en cancha<select name="rivalPattern"><option value="">Sin observar</option><option value="baseline">Juega de fondo</option><option value="net">Sube frecuentemente a la red</option><option value="short">Sube tras una pelota corta</option><option value="mixed">Alterna fondo y red</option></select></label></details><details id="optional"><summary>Agregar una observación</summary><div class="grid"><label>Jugador<select name="who"><option>Yo</option><option>Rival</option></select></label><label>Golpe<select name="shot"><option>Saque</option><option>Golpes ganadores</option><option>Red</option><option>Revés</option><option>Paralelo</option></select></label></div><label>Cómo está funcionando<select name="quality"><option value="">Sin observar</option><option>Consistente</option><option>Inconsistente</option><option>Ganando puntos</option><option>Fallando</option></select></label><label id="sideLabel" hidden>Lado de origen mirando la red<select name="side"><option value="">Sin indicar</option><option>Izquierda</option><option>Derecha</option></select></label></details><button class="primary">VER RECOMENDACIÓN DE JUEGO</button></form><button class="wide" data-marker>VOLVER AL MARCADOR</button></section>
 <section id="advice" hidden><h2>Recomendación de Juego</h2><h2 id="adviceHorizon">Próximos dos games</h2><p id="momentum" role="status"></p><p id="adviceBasis" class="muted"></p><div class="card"><h3>Sirviendo</h3><div id="mainTip"></div><h3>Recibiendo</h3><div id="otherTip"></div></div><button class="primary" data-marker>VOLVER AL MARCADOR</button></section>
 <section id="close" hidden><h2>Finalizar partido</h2><form id="closeForm"><p id="closeStatus"></p><label>Apreciación personal (opcional)<textarea class="edit-field" name="finalNote"></textarea></label><p id="autoPoints"></p><details><summary>Sensaciones al finalizar</summary><div id="closingFeelings"></div></details><div id="assessment"></div><button class="primary">CONFIRMAR Y VER INFORME</button></form><button class="wide" data-marker>VOLVER AL MARCADOR</button></section>
 <section id="historyEdit" hidden><h2 id="historyTitle">Editar partido</h2><form id="historyForm"><div id="historyFields"></div><p id="editError" role="alert"></p><button class="primary">GUARDAR EDICIÓN</button></form><button class="wide" id="cancelEdit">CANCELAR</button></section><section id="report" hidden><h2>Informe del partido</h2><div id="reportBody"></div><button class="primary" id="newMatch">VOLVER AL INICIO</button></section>
-</main><script src="./score.js"></script><script src="./coach.js"></script><script>
+</main><script src="./score.js"></script><script src="./coach.js"></script><script src="./evolution.js"></script><script>
 'use strict';
 const get = id => document.getElementById(id);
 const key = 'sillacoach-completa-v1';
@@ -126,8 +126,12 @@ for (const field of ['me','rival']) get(field+'Up').onclick = () => {
   if(match.setBreakFor===index)delete match.setBreakFor;
   match.confirmSets=true;
   finishRest(match,Date.now());
+  const beforeSet=match.sets[index];
+  if(!beforeSet.sequence&&beforeSet.me===0&&beforeSet.rival===0)beforeSet.sequence=[{me:0,rival:0,stats:{...(match.shotsBySet?.[index]??{})}}];
+  const beforeGames=beforeSet.me+beforeSet.rival;
   SillaScore.add(match,field,Date.now());
   const played=match.sets[index];
+  if(played.me+played.rival!==beforeGames)(played.sequence??=[]).push({me:played.me,rival:played.rival,stats:{...(match.shotsBySet?.[index]??{})}});
   (match.progress??=[]).push({set:index,me:played.me,rival:played.rival});
   if(match.undo){match.undo.scoreRun=match.scoreRun;match.undo.pointTracking=pointTracking;}
   match.scoreRun=nextRun(match.scoreRun,field,unit);
@@ -137,12 +141,17 @@ for (const field of ['me','rival']) get(field+'Up').onclick = () => {
 };
 get('confirmSet').onclick=()=>{
  const match=active();
- const snapshot={...match,sets:match.sets.slice()};
+ const snapshot=JSON.parse(JSON.stringify(match));
  const set=match.set;
+ const played=match.sets[set];
+ if(!window.confirm(['Confirmar totales y guardar el set:',...Object.entries({winners:'Winners',errors:'Errores no forzados',aces:'Aces',doubleFaults:'Dobles faltas'}).map(([key,label])=>label+': '+(match.shotsBySet?.[set]?.[key]??0)),'Los ceros quedarán confirmados.'].join('\n')))return;
+ played.evolutionStats=Object.fromEntries(['winners','errors','aces','doubleFaults'].map(key=>[key,match.shotsBySet?.[set]?.[key]??0]));
+ played.evolution=SetEvolution.calculate(played);
  SillaScore.confirm(match);
  if(match.set!==set && match.end===null)Object.assign(match,{setBreakFor:match.set,restEnd:null,breathEnd:null,offered:false});
  if(!save())Object.assign(match,snapshot);
  renderScore();tick();
+ get('setEvolution').replaceChildren(evolutionCard(played,set));
 };
 for(const button of document.querySelectorAll('[data-third]'))button.onclick=()=>{
  const match=active(),before={format:match.format,sets:match.sets};
@@ -218,9 +227,26 @@ function describeRun(match){
  if(!run||run.count<2)return 'Racha reciente sin confirmar.';
  return (run.side==='me'?'Ganaste ':'Perdiste ')+run.count+' '+run.unit+'s seguidos. '+(run.side==='me'?'Sostén el patrón que te funciona.':'Recupera margen y juega una pelota más.');
 }
+function evolutionCard(set,index){
+ const a=set.evolution??SetEvolution.calculate(set),card=document.createElement('section');card.className='card';
+ const title=document.createElement('h3');title.textContent='Evolución del set '+(index+1)+' · '+(a.provisional?'Nota provisional · '+a.note+' de '+a.maximum+' puntos evaluados':a.note+'/100');card.append(title);
+ for(const text of [a.gloss,a.recommendation,...(a.provisional?['Falta: '+a.missing.map(k=>({winners:'winners',errors:'errores no forzados',aces:'aces',doubleFaults:'dobles faltas'}[k]??k)).join(', ')]:[])]){const p=document.createElement('p');p.textContent=text;card.append(p);}
+ const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Ver desglose';details.append(summary);
+ const names={evolution:'Evolución',result:'Resultado',winners:'Winners',errors:'Errores no forzados',aces:'Aces',doubleFaults:'Dobles faltas'};
+ for(const [key,max] of Object.entries(SetEvolution.weights)){const p=document.createElement('p');p.textContent=names[key]+': '+(a.parts[key]===undefined?'Pendiente':a.parts[key].toFixed(2)+' / '+max);details.append(p);}
+ const seq=document.createElement('p');seq.textContent='Parciales: '+(set.sequence?.map(p=>p.me+'–'+p.rival).join(' → ')||'Sin registrar');details.append(seq);card.append(details);return card;
+}
 function renderShotCounters(match,completed){
  const root=get('shotCounters');root.replaceChildren();
  const current=match.shotsBySet?.[match.set]??{};
+ const serverLabel=document.createElement('label');serverLabel.textContent='Primer servidor del set';
+ const server=document.createElement('select');server.className='edit-field';
+ for(const [v,t] of [['','Sin registrar'],['me','YO'],['rival','RIVAL']])server.add(new Option(t,v));
+ server.value=typeof score().firstServer==='boolean'?(score().firstServer?'me':'rival'):'';
+ server.disabled=completed;server.onchange=()=>{if(server.value)score().firstServer=server.value==='me';else delete score().firstServer;save();};
+ serverLabel.append(server);root.append(serverLabel);
+ get('setEvolution').replaceChildren();
+ const previous=match.sets[match.set-1];if(previous?.evolution)get('setEvolution').append(evolutionCard(previous,match.set-1));
  for(const [key,title] of [['winners','Winners'],['errors','Errores no forzados'],['aces','Aces'],['doubleFaults','Dobles faltas']]){
   const card=document.createElement('div');card.className='card';
   const label=document.createElement('strong');label.textContent=title;
@@ -461,6 +487,7 @@ function report(match) {
     card.append(heading,list);
     body.append(card);
   }
+  for(const [index,set] of match.sets.entries())if(set.me||set.rival||set.evolution)body.append(evolutionCard(set,index));
   section('Resultado y duración',[
     summary(match),
     rivalProfile(match),
@@ -668,6 +695,14 @@ function openEdit(match) {
   if(name==='date'||(adding&&name==='rivalName'))input.required=true;
   label.append(input);root.append(label);
  }
+ const statsEditor=document.createElement('details');const statsTitle=document.createElement('summary');statsTitle.textContent='Evolución: corregir estadísticas y secuencia por set';statsEditor.append(statsTitle);
+ for(let i=0;i<3;i++){
+ const old=match.sets[i]??{},group=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent='Set '+(i+1);group.append(legend);
+ const defs=[['winners','Winners'],['errors','Errores no forzados'],['aces','Aces'],['doubleFaults','Dobles faltas']];
+ for(const [key,label] of defs){const l=document.createElement('label'),input=document.createElement('input');l.textContent=label+' (vacío: sin registrar)';input.type='number';input.min=0;input.step=1;input.name='evo'+i+key;input.value=old.evolutionStats?.[key]??match.shotsBySet?.[i]?.[key]??'';l.append(input);group.append(l);}
+ const l=document.createElement('label'),select=document.createElement('select');l.textContent='Primer servidor';select.name='evo'+i+'server';for(const [v,t] of [['','Sin registrar'],['me','YO'],['rival','RIVAL']])select.add(new Option(t,v));select.value=typeof old.firstServer==='boolean'?(old.firstServer?'me':'rival'):'';l.append(select);group.append(l);
+ const q=document.createElement('label'),input=document.createElement('textarea');q.textContent='Secuencia de games (puntos en desempate decisivo), desde 0/0: separa con coma';input.name='evo'+i+'sequence';input.value=old.sequence?.map(p=>p.me+'/'+p.rival).join(', ')??'';q.append(input);group.append(q);statsEditor.append(group);
+ }root.append(statsEditor);
  const editForm=get('historyForm');
  const editPicker=editForm.elements.rivalId;
  editPicker.onchange=()=>{const rival=(data.rivals??[]).find(item=>item.id===editPicker.value);if(rival)editForm.elements.rivalName.value=rival.name;editForm.elements.rivalName.readOnly=!!rival;};
@@ -705,6 +740,15 @@ function openEdit(match) {
    const selectedRival=(data.rivals??[]).find(item=>item.id===form.rivalId);
    const updated={...match,format:newFormat,rival:selectedRival?{...selectedRival}:rivalName===match.rivalName?match.rival:null,start,end:start+(duration??0),restTotal:0,restStarted:null,restStopped:null,durationUnknown:duration===null,rivalName,kind:form.kind,sets,result,finalNote:form.finalNote.trim(),
      ...(adding?{manual:true}:{})};
+   updated.sets=updated.sets.map((set,i)=>{
+    const old=match.sets[i]??{},stats={};for(const key of ['winners','errors','aces','doubleFaults']){const raw=form['evo'+i+key];if(raw!==''){const n=Number(raw);if(!Number.isInteger(n)||n<0)throw Error('Estadística inválida');stats[key]=n;}}
+    const raw=form['evo'+i+'sequence'].trim();let sequence=[];
+    if(raw)sequence=raw.split(',').map(token=>{const m=token.trim().match(/^(\d+)\/(\d+)$/);if(!m)throw Error('Secuencia inválida: usa 0/0, 1/0, …');return {me:Number(m[1]),rival:Number(m[2])};});
+    if(JSON.stringify(sequence.map(p=>[p.me,p.rival]))===JSON.stringify(old.sequence?.map(p=>[p.me,p.rival])??[]))sequence=old.sequence??sequence;
+    const next={...old,...set,sequence,evolutionStats:stats};if(!set.points)delete next.points;delete next.firstServer;if(form['evo'+i+'server'])next.firstServer=form['evo'+i+'server']==='me';
+    next.evolution=SetEvolution.calculate(next);return next;
+   });
+   updated.shotsBySet=updated.sets.map(set=>({...set.evolutionStats}));
    updated.earned=competitionPoints(updated);
    updated.finalSummary=matchReview(updated);
    updated.shotAnalysis=shotAnalysis(updated);

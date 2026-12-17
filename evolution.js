@@ -56,7 +56,17 @@ const SetEvolution=(()=>{
   const evaluated=Object.keys(parts).reduce((sum,key)=>sum+weights[key],0);
   return {version:1,note:Math.round(Object.values(parts).reduce((a,b)=>a+b,0)),maximum:evaluated,provisional:evaluated<100,parts,missing,gloss,recommendation,sequenceValid:valid,maximumDeficit:valid?deficits:null,maximumLead:valid?leads:null,longestWinningRun:valid?maxRun:null,serviceGamesEquivalent:serves};
  }
- return {calculate,weights,thresholds};
+ function matchGrade(match){
+  const sets=(match.sets??[]).filter(s=>s.me||s.rival||s.points?.me||s.points?.rival);
+  if(!sets.length)return {label:'Sin nota',note:null,provisional:true};
+  const grades=sets.map(s=>s.evolution??calculate(s));
+  const maximum=grades.reduce((sum,a)=>sum+(a.maximum??0),0)/sets.length;
+  if(!maximum)return {label:'Sin nota',note:null,provisional:true};
+  const note=Math.round(grades.reduce((sum,a)=>sum+a.note,0)/sets.length);
+  const provisional=grades.some(a=>a.provisional||a.maximum!==100);
+  return {note,maximum,provisional,sets:sets.length,label:provisional?'Provisional · '+note+'/'+Math.round(maximum):note+'/100'};
+ }
+ return {calculate,matchGrade,weights,thresholds};
 })();
 if(typeof module!=='undefined')module.exports=SetEvolution;
 

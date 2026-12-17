@@ -648,7 +648,7 @@ function openHistory() {
   wrapper.setAttribute('role','region');wrapper.setAttribute('aria-label','Historial de partidos');
   const table=document.createElement('table');table.className='history-table';
   const header=table.createTHead().insertRow();
-  for(const title of ['Código','Fecha','Rival','Tipo de partido','Puntaje','Resultado','Duración','Acciones']) {
+  for(const title of ['Código','Fecha','Rival','Tipo de partido','Puntaje','Resultado','Duración','Nota partido','Acciones']) {
     const th=document.createElement('th');th.scope='col';th.textContent=title;header.append(th);
   }
   const body=table.createTBody();
@@ -658,6 +658,8 @@ function openHistory() {
     const result=document.createElement('button');result.textContent=formatSets(match);result.onclick=()=>report(match);
     result.setAttribute('aria-label','Ver detalle del resultado '+formatSets(match));row.insertCell().append(result);
     row.insertCell().textContent=match.durationUnknown?'Sin registrar':clock(elapsed(match),true);
+    const grade=row.insertCell();grade.textContent=SetEvolution.matchGrade(match).label;
+    grade.title='Promedio de las notas de todos los sets jugados. El desempate decisivo cuenta como otro set. Una nota provisional conserva el máximo evaluado.';
     const actions=document.createElement('div');actions.className='row';
     const edit=document.createElement('button');edit.textContent='Editar';edit.onclick=()=>openEdit(match);
     const remove=document.createElement('button');remove.textContent='Eliminar';remove.onclick=()=>{

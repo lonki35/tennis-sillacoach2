@@ -45,6 +45,7 @@
   const cards=el('div',null,'history-cards');
   const ordered=chronologicalHistory(),rows=periodRows(ordered,get('historyFrom').value,get('historyTo').value,get('historyType').value,get('historyRival').value);
   for(const [i,m] of rows){const card=el('article',null,'card history-card');card.append(el('p','N.º '+(i+1)+' · '+new Date(m.start).toLocaleDateString('es-CL')+' · '+(m.kind||'Sin informar'),'muted'),el('h3',m.rivalName||'Rival sin registrar'),el('p',formatSets(m),'result'),el('p',(m.result||'Sin informar')+' · Ganador: '+winnerName(m)),el('p',(m.durationUnknown?'Duración sin registrar':clock(elapsed(m),true))+' · '+displayPoints(m)+' puntos','muted'));
+   card.append(el('p','Nota partido · '+SetEvolution.matchGrade(m).label));
    const actions=el('div',null,'row');for(const [label,fn] of [['Ver resumen',()=>report(m)],['Editar',()=>openEdit(m)],['Eliminar',()=>{if(confirm('¿Eliminar este partido del historial?')&&writeHistory(data.history.filter(x=>x.number!==m.number)))openHistory();}]]){const b=el('button',label);b.onclick=fn;actions.append(b);}card.append(actions);cards.append(card);
   }
   const detail=el('details');detail.append(el('summary','Tabla completa'),table);root.append(cards,detail);

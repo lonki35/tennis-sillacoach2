@@ -1,5 +1,5 @@
 const prefix = 'sillacoach-' + self.registration.scope + '-';
-const version = prefix + '35';
+const version = prefix + '36';
 const files = ['./index.html', './score.js', './coach.js', './evolution.js', './context.js', './mobile.js', './mobile.css', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(version).then(cache => cache.addAll(files.map(file => new Request(file, {cache: "reload"})))).then(() => self.skipWaiting()));

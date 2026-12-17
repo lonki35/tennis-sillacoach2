@@ -29,3 +29,6 @@ El motor de Evolución del set conserva sus pruebas de cálculo: remontada frent
 
 ## Alcance y pendientes
 No se publicó en el repositorio del usuario. Las pruebas usaron datos representativos, no el almacenamiento privado del teléfono. Pendiente Android físico: actualización desde el icono instalado, legibilidad al sol, manejo táctil real, sonido, suspensión/bloqueo, portapapeles del sistema y carga externa de ChatGPT. No se afirma una auditoría exhaustiva de cada función anterior.
+
+## Comprobación adicional de la versión 36
+Aprobadas: promedio de dos sets (60 y 80 → 70), tres sets con desempate decisivo (60, 80 y 100 → 80), cero válido, ausencia de sets y evaluación provisional. La columna se verificó inmediatamente después de Duración y la etiqueta también en las tarjetas. Se repitió el recorrido automatizado de móvil/escritorio y actualización PWA 35→36 con conservación del almacenamiento y apertura sin conexión. Pendiente confirmar la actualización en el Android físico del usuario.

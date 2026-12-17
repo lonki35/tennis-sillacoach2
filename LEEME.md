@@ -1,4 +1,4 @@
-# Tennis SillaCoach — Interfaz móvil y consulta al coach (v35)
+# Tennis SillaCoach — Interfaz móvil y consulta al coach (v36)
 
 ## Actualizar en GitHub Pages
 1. Descomprime este ZIP. Publica los archivos de la raíz en la misma carpeta del repositorio existente que contiene index.html.
@@ -8,7 +8,7 @@
 5. La interfaz actualizada muestra cuatro botones abajo: Partido, Historial, Estadística y Más. En Más están Jugador y Rivales.
 6. Abre un resumen antiguo y tu perfil. Luego comprueba que la app abra en modo avión. No borres los datos del sitio, no desinstales ni cambies de navegador o dirección: los datos permanecen en el almacenamiento local del dispositivo.
 
-No se modificaron las claves ni el formato de almacenamiento, la identidad de la PWA o las ponderaciones de Evolución del set. La caché de archivos pasa de v34 a v35; eliminar una caché antigua no elimina localStorage.
+No se modificaron las claves ni el formato de almacenamiento, la identidad de la PWA o las ponderaciones de Evolución del set. La caché de archivos pasa de v35 a v36; eliminar una caché antigua no elimina localStorage.
 
 ## Antes de jugar y durante el partido
 - Agregar rival permite guardar su ficha y volver a la preparación con ese rival seleccionado.
@@ -34,3 +34,8 @@ context.js contiene las funciones reutilizables matchContext, buildConsultation 
 
 ## Comprobación en el teléfono
 Pendiente verificar actualización real desde GitHub Pages, sonido, uso bajo sol, bloqueo de pantalla, portapapeles del dispositivo y apertura real de ChatGPT. La apertura de sitios externos estuvo bloqueada en el navegador de pruebas; el destino y la creación de la pestaña se comprobaron interceptando la navegación.
+
+## Nota partido — versión 36
+La tabla del Historial incorpora Nota partido inmediatamente después de Duración. También aparece en cada tarjeta. Se calcula al abrir el historial como el promedio de las notas de todos los sets jugados, con igual ponderación para cada set: un tercero normal, tie-break a 7 o súper tie-break a 10 cuenta como un set más. Se redondea el promedio al entero más cercano. No se agregan sets sin jugar.
+Si alguna nota es provisional, el promedio también lo es y se muestra junto con el promedio del máximo evaluado, sin extrapolarlo a 100. Los ceros confirmados se incluyen. Editar un set actualiza la nota al volver al historial.
+Para comprobar la actualización busca Nota partido en una tarjeta o abre Tabla completa: la columna estará entre Duración y Acciones. Sube todos los archivos del ZIP al repositorio existente, no solo index.html. Abre el enlace con conexión, cierra la app y vuelve a abrirla. No borres los datos del sitio.

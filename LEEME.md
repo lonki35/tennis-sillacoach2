@@ -1,24 +1,36 @@
-# Tennis SillaCoach — Evolución del set (versión 34)
+# Tennis SillaCoach — Interfaz móvil y consulta al coach (v35)
 
-## Actualizar la app instalada
-1. Descomprime el ZIP.
-2. En la misma carpeta publicada del repositorio de GitHub Pages reemplaza index.html, score.js, coach.js, sw.js, manifest.webmanifest y los dos iconos. Agrega evolution.js: es obligatorio.
-3. Confirma los cambios y espera a que GitHub Pages termine de publicar.
-4. Abre el mismo enlace con conexión en Chrome. Cierra y vuelve a abrir la app instalada para que se active la actualización.
-5. No borres los datos del sitio, no cambies de navegador ni de dirección: el historial se conserva en el almacenamiento local de ese dispositivo.
+## Actualizar en GitHub Pages
+1. Descomprime este ZIP. Publica los archivos de la raíz en la misma carpeta del repositorio existente que contiene index.html.
+2. Reemplaza index.html, score.js, coach.js, evolution.js, sw.js, manifest.webmanifest y los dos iconos. Agrega mobile.css, mobile.js y context.js. Todos son necesarios.
+3. Confirma los cambios y espera la publicación de GitHub Pages. Conserva el enlace https://lonki35.github.io/tennis-sillacoach2/ y la configuración de publicación existente.
+4. Abre ese enlace en Chrome con conexión. Después de cargar la actualización, cierra la app instalada y vuelve a abrirla desde su icono. Si todavía ves la interfaz anterior, recarga el enlace y vuelve a abrirla.
+5. La interfaz actualizada muestra cuatro botones abajo: Partido, Historial, Estadística y Más. En Más están Jugador y Rivales.
+6. Abre un resumen antiguo y tu perfil. Luego comprueba que la app abra en modo avión. No borres los datos del sitio, no desinstales ni cambies de navegador o dirección: los datos permanecen en el almacenamiento local del dispositivo.
 
-## Usar Evolución del set
-- Bajo el marcador están los cuatro contadores independientes. Aces no aumenta Winners; Dobles faltas no aumenta Errores no forzados.
-- Selecciona el primer servidor del set. Los botones + Game registran cada parcial desde 0–0; en un desempate decisivo registran puntos. Deshacer restaura la secuencia anterior.
-- Al tocar GUARDAR RESULTADO DEL SET confirma los cuatro totales en una sola ventana. Esa confirmación incluye los ceros. Se guardan antes de comenzar el siguiente set.
-- Aparece una tarjeta con la nota, una glosa y una recomendación. También se conserva en Historial → Ver Resumen. Abre Ver desglose para consultar los componentes y parciales.
-- En Historial → Editar puedes seguir ingresando el resultado manualmente. Abre Evolución: corregir estadísticas y secuencia por set para corregir los datos del análisis. Deja en blanco los datos desconocidos; 0 significa cero confirmado. La secuencia se ingresa como 0/0, 1/0, 1/1, etc. En desempates decisivos son parciales de puntos.
-- Una secuencia incompatible con el resultado produce Nota provisional. La app no inventa una secuencia a partir del resultado final.
-- Los partidos antiguos mantienen sus datos; si no contienen secuencia o estadísticas suficientes, se identifican los pendientes. No se renumeran ni duplican por esta actualización.
+No se modificaron las claves ni el formato de almacenamiento, la identidad de la PWA o las ponderaciones de Evolución del set. La caché de archivos pasa de v34 a v35; eliminar una caché antigua no elimina localStorage.
 
-## Cálculo
-evolution.js centraliza pesos y umbrales. La nota definitiva suma hasta 100 puntos, sin redondeos intermedios. La nota provisional muestra puntos obtenidos sobre el máximo de componentes evaluables; no se extrapola a 100.
-Los games de servicio se deducen por alternancia. En un tie-break normal, el marcador incluye un game de desempate; los puntos servidos propios se dividen por cuatro para las estadísticas de saque. En un desempate decisivo, los puntos disputados se dividen por cuatro para Winners/Errores. Si falta el primer servidor o el detalle necesario del desempate, los componentes de saque quedan pendientes.
+## Antes de jugar y durante el partido
+- Agregar rival permite guardar su ficha y volver a la preparación con ese rival seleccionado.
+- Selecciona hasta cuatro objetivos mediante botones. El plan previo usa los rasgos registrados; si faltan, propone una observación para los primeros games.
+- El marcador permite Gané el game / Perdí el game y Deshacer. En desempates indica punto. La indicación Próximo game está siempre disponible y se calcula sin conexión con los registros disponibles.
+- Desarrollo del set conserva Winners, Errores no forzados, Aces y Dobles faltas independientes, en una cuadrícula 2 × 2.
+- El descanso dura 90 segundos; entre sets, 120. Iniciar juego permite acortarlo. Al agotarse, el tiempo efectivo se reanuda automáticamente.
 
-## Comprobación en Android
-Comprueba la actualización, un guardado de set, Ver Resumen, el regreso después de bloquear el teléfono y abrir sin conexión tras cargar la actualización. Las pruebas automatizadas no sustituyen esta comprobación en el teléfono físico.
+## Historial y Estadística
+- El historial muestra tarjetas; Filtros conserva fechas, rival, Ranking/Liga y H2H. Tabla completa mantiene la consulta en columnas. Editar y Eliminar siguen disponibles.
+- Ver resumen conserva la nota, glosa y recomendación por set. El recorrido visual usa exclusivamente parciales registrados. El desglose y los contadores se pueden desplegar.
+- Editar el marcador o los contadores recalcula el análisis. Una secuencia incompatible o datos ausentes dejan una nota provisional; no se inventa una secuencia para un partido antiguo.
+- Estadística destaca victorias, sets ganados y nota media de los sets definitivos. El gráfico muestra hasta las últimas seis notas; toca una para ver fecha, rival y set. La tabla de totales y duraciones sigue disponible.
+
+## Consultar al coach
+1. Abre Historial → Ver resumen → Consultar al coach.
+2. Elige Qué funcionó, Dónde cedí terreno o Qué entreno ahora.
+3. Revisa y edita el texto. Incluye únicamente los datos disponibles y usa «rival» en lugar de nombres.
+4. Toca Copiar consulta. Si el navegador lo impide, usa Seleccionar texto manualmente y el menú Copiar del teléfono.
+5. Toca Abrir ChatGPT. Tú decides cuándo pegar y enviar el texto. La app no envía la consulta ni usa una API, claves o un servicio externo para calcular notas o recomendaciones locales.
+
+context.js contiene las funciones reutilizables matchContext, buildConsultation y nextGame. Una integración futura mediante servidor puede reutilizar ese contexto. No deben guardarse claves de API en esta PWA.
+
+## Comprobación en el teléfono
+Pendiente verificar actualización real desde GitHub Pages, sonido, uso bajo sol, bloqueo de pantalla, portapapeles del dispositivo y apertura real de ChatGPT. La apertura de sitios externos estuvo bloqueada en el navegador de pruebas; el destino y la creación de la pestaña se comprobaron interceptando la navegación.

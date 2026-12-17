@@ -1,25 +1,31 @@
-# Pruebas de Evolución del set
+# Auditoría de la versión 35
 
-Ejecutadas con Node y Chrome real en modo automatizado, vista móvil 320 × 690. Resultado: aprobadas.
+## Inspección previa
+Se revisaron Partido (marcador, relojes, contadores y confirmación), Historial (filtros, edición y resumen), Estadística, perfiles de Jugador/Rivales y el motor evolution.js. Se reutilizaron los manejadores y el almacenamiento sillacoach-completa-v1, sin renumerar ni migrar destructivamente los registros. La mejora visual se incorpora mediante mobile.css/mobile.js y el contexto mediante context.js.
 
-## Cálculo y consistencia
-- 0–5 → 7–5 obtiene más nota que 6–0 con iguales puntos estadísticos.
-- 0–3 → 4–3 → 6–4 identifica tres games remontados y una racha máxima propia de cuatro.
-- 5–0 → 5–7 identifica cinco games de ventaja perdida y siete consecutivos del rival.
-- 0–6: un ace aumenta la nota; cero dobles faltas confirmadas aporta ocho puntos.
-- Datos vacíos no se valoran como ceros; el máximo evaluado disminuye.
-- Cálculo de set normal, set con tie-break 8–6, tie-break decisivo a 7 y súper tie-break 10–8.
-- Una secuencia incompatible con un marcador corregido deja la evolución pendiente.
-- Serializar y recuperar conserva el cálculo; sintaxis del JavaScript comprobada.
+## Pruebas automatizadas aprobadas
+Chrome real automatizado con Playwright, tamaños móviles 320, 360 y 412 px; navegación a 1024 px y recorrido completo en escritorio a 1280 × 900.
 
-## Interfaz y persistencia
-- Los cuatro contadores mantienen incrementos, decrementos y totales separados.
-- Confirmar un set guarda sus estadísticas y reinicia los contadores del siguiente.
-- Edición de aces y cero dobles faltas desde Historial, guardado, recarga y reapertura del resumen con análisis recalculado.
-- Registro por botones de un 6–0 completo: siete parciales desde 0–0, copia de contadores en cada parcial y nota definitiva de máximo 100.
-- Recuperación del análisis guardado tras recargar y apertura sin conexión con service worker.
-- El informe existente, historial y actualización de nombres vinculados siguen operativos en los recorridos probados.
-- No se detectaron errores JavaScript en esos recorridos.
+- Actualización real del service worker de v34 a v35 bajo /tennis-sillacoach2/, esperando el cambio de controlador, recargando y comparando el almacenamiento anterior: sin pérdidas.
+- Apertura de perfil del jugador y tres partidos anteriores, incluidos registros sin secuencia ni estadísticas suficientes.
+- Estado sin rivales, Agregar rival, guardar ficha y regresar con el rival seleccionado y el plan previo correspondiente.
+- Seleccionar cuatro objetivos, bloquear un quinto y volver a habilitarlo al quitar otro.
+- Iniciar partido, registrar un game y deshacerlo; conservar el partido al visitar el perfil y regresar.
+- Dos games perdidos generan una indicación acorde con el tramo registrado.
+- Descanso de 90 segundos: expiración simulada con marcas de tiempo coherentes, descuento exacto de 90 segundos y reloj efectivo en marcha después del vencimiento.
+- Descanso entre sets de 120 segundos y reanudación anticipada mediante Iniciar juego.
+- Resumen de remontada 0–5 → 7–5, con tramo visual 0–5 → 6–5 → 7–5; resumen de 0–6 con un ace y cero dobles faltas confirmadas; registro antiguo con nota provisional.
+- Consulta vinculada al partido seleccionado, objetivos y nota, omisión de nombres, tres preguntas rápidas y edición manual.
+- Copia real al portapapeles del navegador y simulación de rechazo de la copia para comprobar la selección manual.
+- Botón Abrir ChatGPT: URL y pestaña nueva comprobadas con navegación interceptada. La carga real del servicio externo fue bloqueada por el entorno y no se da por comprobada.
+- Tarjetas del historial, filtro por rival, notas definitivas, media y selección de puntos del gráfico.
+- Reapertura sin conexión con la nueva interfaz y el partido activo.
+- Sin desbordamiento horizontal en Partido, Historial, Estadística y Más en las cuatro anchuras probadas.
+- Revisión de captura móvil: marcador, controles y Próximo game visibles por encima de la barra inferior en 360 × 780.
+- Recorrido de escritorio desde Antes de jugar hasta cierre inconcluso, resumen y consulta editable.
+- Sin errores JavaScript en los recorridos aprobados.
 
-## Pendiente en equipo físico
-Publicación en el repositorio real, actualización de la PWA Android instalada, legibilidad bajo sol, uso táctil, bloqueo de pantalla y sonido real. No se afirma haber ejecutado estas comprobaciones físicas ni haber auditado todas las funciones anteriores.
+El motor de Evolución del set conserva sus pruebas de cálculo: remontada frente a 6–0, racha de cuatro, pérdida de siete games consecutivos, ace en 0–6, cero confirmado frente a vacío, datos incompatibles, serialización y formatos normal/tie-break/súper tie-break.
+
+## Alcance y pendientes
+No se publicó en el repositorio del usuario. Las pruebas usaron datos representativos, no el almacenamiento privado del teléfono. Pendiente Android físico: actualización desde el icono instalado, legibilidad al sol, manejo táctil real, sonido, suspensión/bloqueo, portapapeles del sistema y carga externa de ChatGPT. No se afirma una auditoría exhaustiva de cada función anterior.

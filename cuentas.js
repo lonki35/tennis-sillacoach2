@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const cfg = window.SILLA_CONFIG;
   const configured = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(cfg.url) && /^sb_publishable_[\w-]+$/.test(cfg.key);
-  const root = 'silla38:' + location.pathname.replace(/index\.html$/, '') + ':' + cfg.url + ':';
+  const root = 'silla38:' + location.pathname.replace(/(?:index|acceso)\.html$/, '') + ':' + cfg.url + ':';
   const sessionKey = root + 'sesion';
   const legacyKey = 'sillacoach-completa-v1';
   let session, refreshing, current, draftKey, local, revision, pending, posting, checking, retry, stopped=false;
@@ -343,7 +343,7 @@
     if(local?.active){alert('Termina el partido antes de actualizar.');return;}
     if(confirm('Se recargará la aplicación. Guarda antes cualquier formulario abierto. ¿Continuar?'))location.reload();
   };
-  if('serviceWorker' in navigator){
+  if('serviceWorker' in navigator&&!location.pathname.endsWith('/acceso.html')){
     navigator.serviceWorker.addEventListener('message',event=>{
       if(event.data==='actualizacion'&&!stopped){updateReady=true;$('updateBar').hidden=false;}
     });
@@ -364,6 +364,9 @@
   if(session?.access_token)void boot();else{
     const message=sessionStorage.getItem(root+'aviso');sessionStorage.removeItem(root+'aviso');
     $('ticket').value=localStorage.getItem(ticketKey)||'';
+    if(location.pathname.endsWith('/acceso.html')&&!message){
+      if($('ticket').value)$('lookUp').click();else modeForm('request');
+    }
     showLogin(message||($('ticket').value?'Tienes una solicitud guardada. Consulta el estado para activar tu cuenta.':''));
   }
 })();

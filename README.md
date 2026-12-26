@@ -8,6 +8,8 @@ El jugador solicita acceso. El titular aprueba, rechaza, bloquea, reactiva y eli
 
 [Guía de uso, instalación y pruebas](MULTIUSUARIO.md)
 
-**Antes de publicar** hay que conectar el proyecto privado de Supabase y verificar la cuenta del titular. Si config.js está vacío, el acceso permanece cerrado y los datos anteriores quedan en el navegador. No mezcles esta versión con la anterior.
+[Abrir la aplicación](https://lonki35.github.io/tennis-sillacoach2/) · [Solicitar acceso](https://lonki35.github.io/tennis-sillacoach2/acceso.html)
+
+Para actualizar la aplicación se publican los cambios en main. Conserva el archivo config.js, que solo contiene la dirección y la clave pública del proyecto. No compartas contraseñas ni códigos de seguimiento.
 
 [Historial de la versión 37](LEEME.md)

@@ -20,6 +20,7 @@ create table silla.solicitudes (
   nombre text not null,
   estado text not null default 'Pendiente' check(estado in ('Pendiente','Aprobada','Rechazada')),
   titular boolean not null default false,
+  alta uuid unique not null default gen_random_uuid(),
   huella bytea unique not null,
   creada timestamptz not null default now(),
   vence timestamptz not null default now()+interval '7 days'
@@ -67,33 +68,32 @@ end $$;
 revoke all on function public.silla_solicitud(text,jsonb) from public, anon, authenticated;
 grant execute on function public.silla_solicitud(text,jsonb) to anon;
 
--- Únicamente la función del servidor puede asignar app_metadata.alta_silla.
--- La validación evita cuentas fuera de la aplicación incluso con el registro público habilitado.
-create function silla.validar_alta() returns trigger language plpgsql
+-- La referencia de alta solo se entrega al servidor. No viaja al navegador.
+create function public.silla_reservar(alias_solicitado text, codigo text) returns uuid
+language sql security definer set search_path = '' as $$
+  select s.alta from silla.solicitudes s
+    where s.usuario=alias_solicitado and s.estado='Aprobada' and s.vence>clock_timestamp()
+      and s.huella=sha256(convert_to(codigo,'UTF8'));
+$$;
+revoke all on function public.silla_reservar(text,text) from public, anon, authenticated;
+grant execute on function public.silla_reservar(text,text) to service_role;
+
+-- El UUID privado se consume una sola vez, dentro de la transacción de Auth.
+create function silla.alta() returns trigger language plpgsql
 security definer set search_path = '' as $$
 declare
-  codigo text:=new.raw_app_meta_data->>'alta_silla';
   r silla.solicitudes%rowtype;
 begin
   delete from silla.solicitudes s
     where s.estado='Aprobada' and s.vence>clock_timestamp()
       and s.usuario||'@jugadores.invalid'=lower(new.email)
-      and s.huella=sha256(convert_to(codigo,'UTF8')) returning * into r;
+      and s.alta=new.id returning * into r;
   if not found then raise exception 'Alta no autorizada'; end if;
-  new.raw_app_meta_data:=(new.raw_app_meta_data-'alta_silla')||
-    jsonb_build_object('silla_nombre',r.nombre,'silla_admin',r.titular);
-  return new;
-end $$;
-create function silla.alta() returns trigger language plpgsql
-security definer set search_path = '' as $$
-begin
   insert into silla.cuentas(id,usuario,nombre,administrador)
-    values (new.id,split_part(new.email,'@',1),new.raw_app_meta_data->>'silla_nombre',
-       (new.raw_app_meta_data->>'silla_admin')::boolean);
+    values (new.id,r.usuario,r.nombre,r.titular);
   insert into silla.datos(usuario) values (new.id);
   return new;
 end $$;
-create trigger silla_validar before insert on auth.users for each row execute function silla.validar_alta();
 create trigger silla_crear after insert on auth.users for each row execute function silla.alta();
 -- Evita el cambio del alias interno desde el API de autenticación.
 create function silla.alias_fijo() returns trigger language plpgsql security definer set search_path = '' as $$

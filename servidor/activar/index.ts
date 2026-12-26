@@ -22,8 +22,13 @@ Deno.serve(async req=>{
     if(!key||!url)return answer(503);
     const auth:Record<string,string>={'Content-Type':'application/json',apikey:key};
     if(!key.startsWith('sb_secret_'))auth.Authorization='Bearer '+key;
+    const reservation=await fetch(url+'/rest/v1/rpc/silla_reservar',{method:'POST',headers:auth,
+      body:JSON.stringify({alias_solicitado:usuario,codigo})});
+    if(!reservation.ok)return answer(503);
+    const id=await reservation.json();
+    if(typeof id!=='string')return answer(403);
     const result=await fetch(url+'/auth/v1/admin/users',{method:'POST',headers:auth,
-      body:JSON.stringify({email:usuario+'@jugadores.invalid',password,email_confirm:true,app_metadata:{alta_silla:codigo}})});
+      body:JSON.stringify({email:usuario+'@jugadores.invalid',password,email_confirm:true,id})});
     if(!result.ok){
       const err=await result.json().catch(()=>({}));
       const label=String(err.error_code||'unknown').replace(/[^a-z_]/g,'').slice(0,50);

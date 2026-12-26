@@ -1,5 +1,6 @@
 -- Solo para una base local vacía y desechable. Simula las tablas esenciales de Auth.
 \set ON_ERROR_STOP on
+create role service_role nologin;
 create role anon nologin;
 create role authenticated nologin;
 create schema auth;
@@ -21,6 +22,8 @@ declare
   segunda text:=repeat('b',32);
   tercera text:=repeat('c',32);
 begin
+  assert not has_function_privilege('anon','public.silla_reservar(text,text)','execute');
+  assert not has_function_privilege('authenticated','public.silla_reservar(text,text)','execute');
   assert not has_schema_privilege('anon','silla','usage');
   assert not has_table_privilege('authenticated','silla.datos','select');
   assert not has_function_privilege('anon','public.sillacoach(text,jsonb)','execute');
@@ -36,7 +39,7 @@ begin
     if sqlerrm<>'Alta no autorizada' then raise; end if;
   end;
   perform silla.designar_titular('prueba1',resultado->>'numero');
-  insert into auth.users(email,raw_app_meta_data) values('prueba1@jugadores.invalid',jsonb_build_object('alta_silla',prueba)) returning id into propietario;
+  insert into auth.users(email,id) values('prueba1@jugadores.invalid',public.silla_reservar('prueba1',prueba)) returning id into propietario;
   insert into auth.sessions(user_id) values(propietario) returning id into sesion_admin;
   perform set_config('test.uid',propietario::text,true),set_config('test.sid',sesion_admin::text,true);
   assert (public.sillacoach('abrir')->>'admin')::boolean;
@@ -45,7 +48,7 @@ begin
   select id into solicitud from silla.solicitudes where usuario='prueba2';
   assert public.sillacoach('aprobar',jsonb_build_object('id',solicitud))->>'ok'='true';
   assert public.silla_solicitud('consultar',jsonb_build_object('codigo',segunda))->>'estado'='Aprobada';
-  insert into auth.users(email,raw_app_meta_data) values('prueba2@jugadores.invalid',jsonb_build_object('alta_silla',segunda)) returning id into jugador;
+  insert into auth.users(email,id) values('prueba2@jugadores.invalid',public.silla_reservar('prueba2',segunda)) returning id into jugador;
   assert public.silla_solicitud('consultar',jsonb_build_object('codigo',segunda))->>'error'='vencida';
   perform public.silla_solicitud('solicitar',jsonb_build_object('usuario','prueba3','nombre','Otro','codigo',tercera));
   select id into solicitud from silla.solicitudes where usuario='prueba3';

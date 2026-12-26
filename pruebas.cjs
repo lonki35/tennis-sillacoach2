@@ -1,0 +1,115 @@
+// Pruebas locales de interfaz con respuestas simuladas. No envía datos al exterior.
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs');
+const players=new Map(),invites=new Map(),errors=[];
+const player=(id,admin=false)=>({id,usuario:id,nombre:id,admin,revision:0,datos:null,ultima:null});
+players.set('admin',player('admin',true));players.set('dos2',player('dos2'));
+let version=1,offline=false,broken=false;
+const server=http.createServer((req,res)=>{
+ const path=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';
+ if(!/^[a-z0-9.-]+$/.test(path)||broken&&path==='mobile.js'){res.writeHead(404);return res.end();}
+ if(path.endsWith('.png'))return res.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lPkAAAAASUVORK5CYII=','base64'));
+ if(!fs.existsSync(path)){res.writeHead(404);return res.end();}
+ res.setHeader('Content-Type',({'html':'text/html','js':'text/javascript','css':'text/css','webmanifest':'application/manifest+json'})[path.split('.').pop()]+';charset=UTF-8');
+ if(path==='config.js')return res.end("window.SILLA_CONFIG={url:'https://test.supabase.co',key:'sb_publishable_prueba'};");
+ res.end(fs.readFileSync(path,'utf8').replace('<title>Tennis','<title>'+version+' Tennis'));
+});
+async function mock(route){
+ if(offline)return route.abort();
+ const req=route.request(),id=req.headers().authorization?.split(' ')[1],user=players.get(id);
+ const done=(json,status=200)=>route.fulfill({json,status,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'}});
+ if(req.method()==='OPTIONS')return done({});
+ const {email,usuario,codigo,accion,args}=req.postDataJSON();
+ if(accion==='solicitar'){
+   invites.set(args.usuario,{id:args.usuario,nombre:args.nombre,usuario:args.usuario,codigo:args.codigo,estado:'Pendiente',vence:new Date()});
+   return done(invites.get(args.usuario));
+ }
+ if(accion==='consultar')return done([...invites.values()].find(i=>i.codigo===args.codigo)||{error:'vencida'});
+ if(req.url().includes('/activar')){
+   const s=invites.get(usuario);
+   if(!s||s.codigo!==codigo||s.estado!=='Aprobada')return done({},403);
+   players.set(usuario,player(usuario));invites.delete(usuario);return done({ok:true});
+ }
+ if(req.url().includes('/logout'))return done({});
+ if(req.url().includes('/auth/')){
+  const name=email.split('@')[0];
+  if(!players.has(name))return done({},400);
+  return done({access_token:name,refresh_token:'t',expires_at:Math.floor(Date.now()/1000)+3600});
+ }
+ if(!user||user.blocked)return done({error:'denegado'});
+ if(accion==='abrir'||accion==='estado')return done(user);
+ if(accion==='guardar'){
+  if(user.revision!==args.revision)return done({error:'conflicto'});
+  user.datos=args.datos;user.revision++;user.ultima=args.operacion;return done(user);
+ }
+ if(!user.admin)return done({error:'prohibido'});
+ if(['aprobar','rechazar'].includes(accion)){invites.get(args.id).estado=accion==='aprobar'?'Aprobada':'Rechazada';return done({ok:true});}
+ if(accion==='lista')return done({items:[...invites.values(),...[...players.values()].filter(p=>!p.admin).map(p=>({...p,estado:p.blocked?'Bloqueado':'Activo'}))]});
+ if(accion==='eliminar'){assert.equal(args.confirmacion,players.get(args.id).usuario);players.delete(args.id);}
+ else players.get(args.id).blocked=accion==='bloquear';
+ return done({ok:true});
+}
+(async()=>{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const origin='http://127.0.0.1:'+server.address().port+'/';
+ const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true});
+ try{
+  const ctx=await browser.newContext({viewport:{width:360,height:780}});
+  await ctx.route('https://test.supabase.co/**',mock);
+  const p=await ctx.newPage();p.setDefaultTimeout(6500);
+  p.on('pageerror',e=>{errors.push(e.message);console.log(e.stack);});
+  p.on('dialog',d=>d.accept(d.type()==='prompt'?'uno1':''));
+  const click=s=>p.locator(s).first().click(),wait=s=>p.locator(s).first().waitFor();
+  const login=async(name)=>{
+
+   await p.fill('#accountUser',name);await p.fill('#accountPass','contraseña-prueba');await click('#enter');
+  };
+  const exit=async()=>{await click('#openPanel');await click('#signOut');await wait('#enter');};
+  const noOverflow=async()=>assert.ok(await p.evaluate(()=>document.body.scrollWidth<=innerWidth));
+  await p.goto(origin);await wait('#enter');await noOverflow();
+  const snapshot=async(name)=>{if(process.env.CAPTURAR)await p.screenshot({path:'../'+name+'.png'});};
+  await snapshot('login');
+  await p.evaluate(()=>localStorage.setItem('sillacoach-completa-v1',JSON.stringify({version:2,next:1,history:[],active:null,rivals:[{id:'old',name:'Antiguo'}]})));
+  await login('admin');await wait('#importLegacy');await click('#importLegacy');await wait('#quickRival');
+  assert.equal(players.get('admin').datos.rivals[0].name,'Antiguo');
+
+  await exit();
+  await click('#switchMode');await p.fill('#accountUser','uno1');await p.fill('#accountName','Jugador de prueba');
+  await click('#enter');await wait('#accessMsg:has-text("pendiente de aprobación")');
+  await login('admin');await click('#openPanel');await wait('#members button:has-text("Aprobar")');await snapshot('panel');await click('#members button:has-text("Aprobar")');await wait('#members small:has-text("Aprobada")');
+  await click('#dismissPanel');await exit();
+  await click('#tracking summary');await click('#lookUp');await wait('#accessTitle:has-text("Solicitud aprobada")');
+  await p.fill('#accountPass','clave-de-prueba');await click('#enter');
+  await wait('#quickRival');assert.equal(await p.locator('#rivalSelect option').count(),1);
+  await click('#openPanel');assert.ok(await p.isHidden('#ownerTools'));assert.ok(await p.isHidden('#legacy'));await click('#dismissPanel');
+  await click('#quickRival');await p.fill('#rivalForm [name=name]','Nuevo');await click('#rivalForm .primary');await click('#setupForm .primary');
+  await click('#meUp');await wait('#syncMsg:has-text("Sincronizado")');await noOverflow();
+  assert.equal(players.get('uno1').datos.active.sets[0].me,1);
+  offline=true;await click('#rivalUp');await wait('#syncMsg:has-text("pendientes")');offline=false;await click('#syncMsg');await wait('#syncMsg:has-text("Sincronizado")');
+  assert.equal(players.get('uno1').datos.active.sets[0].rival,1);
+  console.log('OK · Migración, solicitud y aprobación, rival, marcador, pérdida de red y sincronización');
+  await p.evaluate(async()=>{await navigator.serviceWorker.ready;});
+  await p.reload();await wait('#meUp');assert.equal(await p.title(),'1 Tennis SillaCoach');
+  version=2;broken=true;await p.reload();await wait('#meUp');assert.equal(await p.title(),'1 Tennis SillaCoach');broken=false;
+  await p.evaluate(()=>navigator.serviceWorker.controller.postMessage('revisar'));
+  await wait('#upgrade');assert.equal(await p.title(),'1 Tennis SillaCoach');await click('#upgrade');assert.equal(await p.title(),'1 Tennis SillaCoach');
+  await p.reload();await wait('#meUp');assert.equal(await p.title(),'2 Tennis SillaCoach');
+  assert.equal(await p.textContent('#me'),'1');
+  console.log('OK · Actualización incompleta descartada, aviso en partido, nueva versión al reabrir');
+  await exit();await click('#switchMode');await p.fill('#accountUser','otros');await p.fill('#accountName','Otra solicitud');
+  await click('#enter');await wait('#accessMsg:has-text("pendiente de aprobación")');
+  await login('admin');await click('#openPanel');await click('#members button:has-text("Rechazar")');await wait('#panelMsg:has-text("Cambio guardado")');
+  await click('#dismissPanel');await exit();await click('#tracking summary');await click('#lookUp');await wait('#accessMsg:has-text("rechazada")');
+  await login('dos2');await wait('#quickRival');assert.equal(await p.locator('#rivalSelect option').count(),1);
+  await click('#tabHistory');await wait('#historyScreen');await noOverflow();
+  players.get('dos2').revision++;await click('#syncMsg');await wait('#getRemote');await click('#getRemote');await wait('#quickRival');
+  await exit();await login('admin');await wait('#quickRival');await click('#openPanel');
+  const member='#members article:has-text("uno1") ';
+  await click(member+'button:has-text("Bloquear")');await wait(member+'button:has-text("Desbloquear")');
+  await click('#dismissPanel');await exit();await login('uno1');await wait('#accessMsg:has-text("suspendió")');
+  await login('admin');await click('#openPanel');
+  await click(member+'button:has-text("Desbloquear")');await click(member+'button:has-text("Bloquear")');await wait(member+'button:has-text("Desbloquear")');
+  await click(member+'button:has-text("Eliminar")');await wait('#panelMsg:has-text("eliminada")');
+  assert.ok(!players.has('uno1'));assert.ok(players.has('dos2'));assert.deepEqual(errors,[]);
+  console.log('OK · Rechazo, aislamiento de interfaz, conflicto, bloqueo, reactivación y eliminación');
+ }finally{await browser.close();}
+})().catch(err=>{console.error(err);process.exitCode=1;}).finally(()=>server.close());

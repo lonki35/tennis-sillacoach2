@@ -1,0 +1,23 @@
+name: Permisos de SillaCoach
+on:
+  push:
+    branches: [sillacoach-multiusuario, main]
+    paths: ['servidor/**', '.github/workflows/cuentas.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  permisos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validar permisos y separación de datos en una base efímera
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres createdb silla_prueba
+          sudo cp -r servidor /tmp/silla-test
+          cd /tmp/silla-test
+          sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d silla_prueba -f prueba.sql

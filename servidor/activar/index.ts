@@ -18,13 +18,17 @@ Deno.serve(async req=>{
        typeof codigo!=='string'||!/^[0-9a-f]{32}$/.test(codigo)||
        typeof password!=='string'||password.length<12||new TextEncoder().encode(password).length>72)return answer(400);
     const url=Deno.env.get('SUPABASE_URL');
-    const key=JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')||'{}').default||Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    const key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')||'{}').default;
     if(!key||!url)return answer(503);
     const auth:Record<string,string>={'Content-Type':'application/json',apikey:key};
     if(!key.startsWith('sb_secret_'))auth.Authorization='Bearer '+key;
     const result=await fetch(url+'/auth/v1/admin/users',{method:'POST',headers:auth,
       body:JSON.stringify({email:usuario+'@jugadores.invalid',password,email_confirm:true,app_metadata:{alta_silla:codigo}})});
-    await result.body?.cancel();
+    if(!result.ok){
+      const err=await result.json().catch(()=>({}));
+      const label=String(err.error_code||'unknown').replace(/[^a-z_]/g,'').slice(0,50);
+      console.warn('SILLA_AUTH '+result.status+' '+label);
+    }else await result.body?.cancel();
     return result.ok?answer(200,true):answer(403);
   }catch{return answer(400);}
 });

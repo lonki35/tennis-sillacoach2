@@ -37,7 +37,17 @@ jobs:
           mkdir -p supabase/functions/activar supabase/migrations
           cp servidor/activar/index.ts supabase/functions/activar/index.ts
           cp servidor/instalar.sql supabase/migrations/20261226000000_cuentas.sql
-          printf '\n[functions.activar]\nverify_jwt = false\n' >> supabase/config.toml
+          if test -f supabase/config.jsonc; then
+            sed -i '0,/^{/s//{"functions":{"activar":{"verify_jwt":false}},/' supabase/config.jsonc
+          else
+            printf '\n[functions.activar]\nverify_jwt = false\n' >> supabase/config.toml
+          fi
           supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor > /dev/null
       - name: Probar solicitudes, sesiones, datos y administración
         run: node servidor/integracion.mjs
+      - name: Diagnóstico de servicios efímeros
+        if: failure()
+        run: |
+          for container in $(docker ps --format '{{.Names}}' | grep -E '^supabase_(auth|db|edge_runtime)_'); do
+            docker logs --tail 100 "$container" 2>&1 | grep -Eo 'ERROR:  [^"]{1,120}|Alta no autorizada|Database error creating new user|error_code":"[a-z_]+"|SILLA_AUTH [0-9]+ [a-z_]+' | tail -20 || true
+          done

@@ -1,7 +1,7 @@
 name: Permisos de SillaCoach
 on:
   push:
-    branches: [sillacoach-multiusuario, main]
+    branches: [sillacoach-multiusuario, sillacoach-recuperacion, main]
     paths: ['config.js', 'servidor/**', '.github/workflows/cuentas.yml']
   workflow_dispatch:
 permissions:
@@ -37,6 +37,7 @@ jobs:
           mkdir -p supabase/functions/activar supabase/migrations
           cp servidor/activar/index.ts supabase/functions/activar/index.ts
           cp servidor/instalar.sql supabase/migrations/20261226000000_cuentas.sql
+          cp servidor/seguridad.sql supabase/migrations/20261226000001_seguridad.sql
           if test -f supabase/config.jsonc; then
             sed -i '0,/^{/s//{"functions":{"activar":{"verify_jwt":false}},/' supabase/config.jsonc
           else
@@ -52,6 +53,7 @@ jobs:
             docker logs --tail 100 "$container" 2>&1 | grep -Eo 'ERROR:  [^"]{1,120}|Alta no autorizada|Database error creating new user|error_code":"[a-z_]+"|SILLA_AUTH [0-9]+ [a-z_]+' | tail -20 || true
           done
   disponibilidad:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:

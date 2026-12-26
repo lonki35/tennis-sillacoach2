@@ -4,11 +4,12 @@ create role service_role nologin;
 create role anon nologin;
 create role authenticated nologin;
 create schema auth;
-create table auth.users(id uuid primary key default gen_random_uuid(),email text,raw_app_meta_data jsonb);
+create table auth.users(id uuid primary key default gen_random_uuid(),email text,encrypted_password text,raw_app_meta_data jsonb);
 create table auth.sessions(id uuid primary key default gen_random_uuid(),user_id uuid references auth.users(id) on delete cascade,created_at timestamptz default clock_timestamp());
 create function auth.uid() returns uuid language sql as $$ select current_setting('test.uid',true)::uuid $$;
 create function auth.jwt() returns jsonb language sql as $$ select jsonb_build_object('session_id',current_setting('test.sid',true)) $$;
 \ir instalar.sql
+\ir seguridad.sql
 do $$
 declare
   propietario uuid;
@@ -78,3 +79,54 @@ begin
   assert not exists(select 1 from silla.datos where usuario=jugador);
   assert exists(select 1 from silla.datos where usuario=propietario);
 end $$;
+
+begin;
+
+do $prueba$
+declare
+  u uuid; p text:=substr(replace(gen_random_uuid()::text,'-',''),1,16);
+  q text:='test'||p;
+  m text:=p||'@gmail.com';
+  r jsonb;
+  h text:=repeat('a',64);
+  args jsonb;
+begin
+  assert not has_function_privilege('anon','public.silla_seguridad(text,jsonb)','execute');
+  assert not has_function_privilege('authenticated','public.silla_seguridad(text,jsonb)','execute');
+  assert has_function_privilege('service_role','public.silla_seguridad(text,jsonb)','execute');
+  assert not has_table_privilege('authenticated','silla.correos','select');
+  insert into silla.solicitudes(usuario,nombre,estado,huella) values(p,'Prueba efímera','Aprobada',sha256(convert_to(p,'UTF8'))) returning alta into u;
+  insert into auth.users(id,email) values(u,p||'@jugadores.invalid');
+  args:=jsonb_build_object('id',u,'correo',m,'huella',h);
+  assert public.silla_seguridad('vincular',args)->>'correo'=m;
+  assert public.silla_seguridad('recuperar',args) ? 'error';
+  assert public.silla_seguridad('verificar',args)->>'ok'='true';
+  assert public.silla_seguridad('verificar',args) ? 'error';
+  assert public.silla_seguridad('estado',args)->>'correo'=m;
+  assert public.silla_seguridad('recuperar',args)->>'error'='limite';
+  update silla.enlaces set creado=now()-interval '2 minutes' where cuenta=u;
+  args:=args||jsonb_build_object('huella',repeat('b',64));
+  assert public.silla_seguridad('recuperar',args)->>'correo'=m;
+  assert public.silla_seguridad('autorizar',args||jsonb_build_object('usuario',q)) ? 'error';
+  update silla.enlaces set creado=now()-interval '21 minutes' where cuenta=u;
+  assert public.silla_seguridad('autorizar',args||'{"clave":true}') ? 'error';
+  args:=args||jsonb_build_object('huella',repeat('c',64));
+  assert public.silla_seguridad('cambiar',args)->>'correo'=m;
+  assert public.silla_seguridad('autorizar',args||jsonb_build_object('usuario',p))->>'error'='ocupado_usuario';
+  assert public.silla_seguridad('autorizar',args||jsonb_build_object('usuario',q,'clave',true))->>'id'=u::text;
+  assert public.silla_seguridad('autorizar',args||'{"clave":true}') ? 'error';
+  update auth.users set email=q||'@jugadores.invalid',encrypted_password='simulacion' where id=u;
+  assert exists(select from silla.cuentas where id=u and usuario=q and corte is not null);
+  assert not exists(select from silla.permisos where cuenta=u);
+  assert exists(select from silla.datos where usuario=u);
+  begin
+    update auth.users set email=p||'@jugadores.invalid' where id=u;
+    raise exception 'Fallo del control de cambios';
+  exception when raise_exception then
+    if sqlerrm<>'Cambio no autorizado' then raise; end if;
+  end;
+  update silla.cuentas set bloqueada=true where id=u;
+  assert public.silla_seguridad('recuperar',args) ? 'error';
+end $prueba$;
+
+rollback;

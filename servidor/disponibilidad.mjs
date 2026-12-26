@@ -23,3 +23,11 @@ assert.ok([401,403].includes(gated.status));
 const activation=await check('/functions/v1/activar',{usuario:'comprobar',codigo,password:randomUUID()});
 assert.equal(activation.status,403);
 console.log('Servidor disponible. Solicitudes públicas, datos protegidos y validación de altas en línea.');
+
+const privado=await check('/rest/v1/rpc/silla_seguridad',{accion:'estado',args:{}});
+assert.ok([401,403].includes(privado.status));
+const seguridad=async body=>(await check('/functions/v1/seguridad',body)).json();
+assert.equal((await seguridad({accion:'estado'})).error,'sesion');
+assert.equal((await seguridad({accion:'verificar',token:codigo+codigo})).error,'vencido');
+const prueba=await seguridad({accion:'recuperar',correo:'prueba.'+codigo+'@gmail.com'});
+console.log(prueba.ok?'Servicio de recuperación habilitado':'Servicio de recuperación pendiente de configuración',prueba.error||'');

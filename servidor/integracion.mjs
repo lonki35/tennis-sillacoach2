@@ -56,3 +56,48 @@ assert.equal((await reentry('abrir')).error,'denegado');
 assert.equal((await admin('lista')).items.length,1);
 assert.equal((await b('abrir')).usuario,'jugadordos');
 console.log('Bloqueo, reingreso y eliminación verificados.');
+
+// Autorización de correo simulada solo en la base efímera. Auth ejecuta los cambios reales.
+const sql=q=>execFileSync('psql',[env.DB_URL,'-v','ON_ERROR_STOP=1','-Aqt','-c',q],{encoding:'utf8'}).trim();
+const userId=(await b('estado')).id;
+const safeRole=env.SERVICE_ROLE_KEY||env.SECRET_KEY;
+assert.ok(safeRole);
+const authHeaders={apikey:safeRole,...(!safeRole.startsWith('sb_')?{Authorization:'Bearer '+safeRole}:{}),'Content-Type':'application/json'};
+const service=async (accion,args)=>{
+ const r=await fetch(base+'/rest/v1/rpc/silla_seguridad',{method:'POST',headers:authHeaders,body:JSON.stringify({accion,args})});
+ assert.ok(r.ok);return r.json();
+};
+let args={id:userId,correo:'cuenta.sintetica@gmail.com',huella:'a'.repeat(64)};
+assert.equal((await service('vincular',args)).correo,args.correo);
+assert.ok((await service('verificar',args)).ok);
+assert.ok((await service('verificar',args)).error);
+const autorizar=async(accion,usuario,clave)=>{
+ sql("update silla.enlaces set creado=creado-interval '2 minutes';");
+ args.huella=(randomUUID()+randomUUID()).replaceAll('-','');
+ assert.equal((await service(accion,args)).correo,args.correo);
+ assert.equal((await service('autorizar',{...args,usuario,clave})).id,userId);
+};
+const update=async body=>{
+ const r=await fetch(base+'/auth/v1/admin/users/'+userId,{method:'PUT',headers:authHeaders,body:JSON.stringify(body)});
+ if(!r.ok)throw Error('Error de actualización en Auth '+r.status);
+ assert.equal((await r.json()).id,userId);
+};
+let password=randomUUID();
+await autorizar('recuperar','',true);
+await update({password});
+assert.equal((await b('estado')).error,'denegado');
+const loginAs=async alias=>{
+ const {access_token}=await post('/auth/v1/token?grant_type=password',{email:alias+'@jugadores.invalid',password});
+ const status=await post('/rest/v1/rpc/sillacoach',{accion:'abrir'},access_token);
+ assert.equal(status.usuario,alias);assert.equal(status.id,userId);
+};
+await loginAs('jugadordos');
+await autorizar('cambiar','aliasnuevo',false);
+await update({email:'aliasnuevo@jugadores.invalid',email_confirm:true});
+await loginAs('aliasnuevo');
+await autorizar('cambiar','aliasfinal',true);
+password=randomUUID();
+await update({email:'aliasfinal@jugadores.invalid',email_confirm:true,password});
+await loginAs('aliasfinal');
+await assert.rejects(loginAs('aliasnuevo'));
+console.log('Gmail verificado, recuperación, cambio de usuario y cambio conjunto comprobados con Auth local.');

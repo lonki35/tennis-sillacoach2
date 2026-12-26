@@ -41,7 +41,9 @@ assert.equal((await a('guardar',{datos:{version:2,history:[],rivals:[{name:'Riva
 assert.equal((await b('abrir')).datos,null);
 assert.equal((await a('abrir')).datos.rivals.length,1);
 console.log('Sesiones y datos de dos jugadores independientes.');
-const id=items.find(row=>row.usuario==='jugadoruno').id;
+const cuentas=(await admin('lista')).items;
+const id=cuentas.find(row=>row.usuario==='jugadoruno').id;
+assert.notEqual(id,items.find(row=>row.usuario==='jugadoruno').id);
 assert.ok((await admin('bloquear',{id})).ok);
 assert.equal((await a('abrir')).error,'denegado');
 assert.ok((await admin('desbloquear',{id})).ok);

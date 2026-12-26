@@ -1,0 +1,58 @@
+// Se ejecuta exclusivamente contra Supabase local, con datos sintéticos.
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {randomUUID} from 'node:crypto';
+const base='http://127.0.0.1:54321';
+const env=JSON.parse(execFileSync('supabase',['status','-o','json'],{encoding:'utf8'}));
+const key=env.PUBLISHABLE_KEY||env.ANON_KEY;
+assert.ok(key&&env.DB_URL?.includes('127.0.0.1:54322'));
+const post=async(path,body,token)=>{
+ const resp=await fetch(base+path,{method:'POST',body:JSON.stringify(body),headers:{apikey:key,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})}});
+ if(!resp.ok)throw Error(path+' · HTTP '+resp.status);
+ return resp.json();
+};
+const create=async usuario=>{
+ const codigo=randomUUID().replaceAll('-',''),password=randomUUID();
+ const {numero,estado}=await post('/rest/v1/rpc/silla_solicitud',{accion:'solicitar',args:{codigo,usuario,nombre:usuario}});
+ assert.equal(estado,'Pendiente');assert.match(numero,/^[a-f0-9]{8}$/);
+ const activate=()=>post('/functions/v1/activar',{usuario,codigo,password});
+ const login=async()=>{
+   const {access_token}=await post('/auth/v1/token?grant_type=password',{email:usuario+'@jugadores.invalid',password});
+   return (accion,args={})=>post('/rest/v1/rpc/sillacoach',{accion,args},access_token);
+ };
+ return {numero,activate,login};
+};
+const owner=await create('titular');
+await assert.rejects(owner.activate(),/403/);
+execFileSync('psql',[env.DB_URL,'-v','ON_ERROR_STOP=1','-c',"select silla.designar_titular('titular','"+owner.numero+"')"]);
+await owner.activate();
+const admin=await owner.login();
+assert.equal((await admin('abrir')).admin,true);
+console.log('Titular confirmado. Alta no autorizada rechazada.');
+const one=await create('jugadoruno');
+const two=await create('jugadordos');
+const {items}=await admin('lista');
+for(const row of items)assert.ok((await admin('aprobar',{id:row.id})).ok);
+assert.equal(items.length,2);
+await one.activate();await two.activate();
+const a=await one.login(),b=await two.login();
+assert.equal((await a('lista')).error,'prohibido');
+assert.equal((await a('guardar',{datos:{version:2,history:[],rivals:[{name:'Rival'}]},revision:0,operacion:randomUUID()})).revision,1);
+assert.equal((await b('abrir')).datos,null);
+assert.equal((await a('abrir')).datos.rivals.length,1);
+console.log('Sesiones y datos de dos jugadores independientes.');
+const cuentas=(await admin('lista')).items;
+const id=cuentas.find(row=>row.usuario==='jugadoruno').id;
+assert.notEqual(id,items.find(row=>row.usuario==='jugadoruno').id);
+assert.ok((await admin('bloquear',{id})).ok);
+assert.equal((await a('abrir')).error,'denegado');
+assert.ok((await admin('desbloquear',{id})).ok);
+assert.equal((await a('abrir')).error,'denegado');
+const reentry=await one.login();
+assert.equal((await reentry('abrir')).revision,1);
+assert.ok((await admin('bloquear',{id})).ok);
+assert.ok((await admin('eliminar',{id,confirmacion:'jugadoruno'})).ok);
+assert.equal((await reentry('abrir')).error,'denegado');
+assert.equal((await admin('lista')).items.length,1);
+assert.equal((await b('abrir')).usuario,'jugadordos');
+console.log('Bloqueo, reingreso y eliminación verificados.');

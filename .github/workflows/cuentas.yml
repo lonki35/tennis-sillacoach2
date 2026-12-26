@@ -37,6 +37,7 @@ jobs:
           mkdir -p supabase/functions/activar supabase/migrations
           cp servidor/activar/index.ts supabase/functions/activar/index.ts
           cp servidor/instalar.sql supabase/migrations/20261226000000_cuentas.sql
+          cp servidor/correo.sql supabase/migrations/20261226000100_correo.sql
           if test -f supabase/config.jsonc; then
             sed -i '0,/^{/s//{"functions":{"activar":{"verify_jwt":false}},/' supabase/config.jsonc
           else
@@ -45,6 +46,8 @@ jobs:
           supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor > /dev/null
       - name: Probar solicitudes, sesiones, datos y administración
         run: node servidor/integracion.mjs
+      - name: Probar enlaces y cambios con correo simulado
+        run: node --experimental-strip-types servidor/correo-prueba.mjs
       - name: Diagnóstico de servicios efímeros
         if: failure()
         run: |

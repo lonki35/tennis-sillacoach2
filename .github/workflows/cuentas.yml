@@ -2,7 +2,7 @@ name: Permisos de SillaCoach
 on:
   push:
     branches: [sillacoach-multiusuario, main]
-    paths: ['servidor/**', '.github/workflows/cuentas.yml']
+    paths: ['config.js', 'servidor/**', '.github/workflows/cuentas.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -51,3 +51,12 @@ jobs:
           for container in $(docker ps --format '{{.Names}}' | grep -E '^supabase_(auth|db|edge_runtime)_'); do
             docker logs --tail 100 "$container" 2>&1 | grep -Eo 'ERROR:  [^"]{1,120}|Alta no autorizada|Database error creating new user|error_code":"[a-z_]+"|SILLA_AUTH [0-9]+ [a-z_]+' | tail -20 || true
           done
+  disponibilidad:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Comprobar el servidor sin escribir datos
+        run: node servidor/disponibilidad.mjs

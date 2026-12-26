@@ -3,6 +3,9 @@
 -- tras verificar personalmente el número de solicitud del propietario.
 begin;
 create schema silla;
+create schema silla_api;
+revoke all on schema silla_api from public, anon, authenticated, service_role;
+grant usage on schema silla_api to anon, authenticated, service_role;
 revoke all on schema silla from public, anon, authenticated;
 create table silla.cuentas (
   id uuid primary key references auth.users(id) on delete cascade,
@@ -39,7 +42,7 @@ alter table silla.solicitudes enable row level security;
 alter table silla.datos enable row level security;
 
 -- El código de seguimiento es privado. El administrador solo ve el número de solicitud.
-create function public.silla_solicitud(accion text, args jsonb) returns jsonb
+create function silla_api.silla_solicitud(accion text, args jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   alias_jugador text:=lower(btrim(args->>'usuario'));
@@ -65,17 +68,29 @@ begin
   return jsonb_build_object('numero',left(r.id::text,8),'estado',r.estado,'usuario',r.usuario,'vence',r.vence);
 exception when unique_violation then return jsonb_build_object('error','ocupado_usuario');
 end $$;
-revoke all on function public.silla_solicitud(text,jsonb) from public, anon, authenticated;
+revoke all on function silla_api.silla_solicitud(text,jsonb) from public, anon, authenticated, service_role;
+grant execute on function silla_api.silla_solicitud(text,jsonb) to anon;
+create function public.silla_solicitud(accion text, args jsonb) returns jsonb
+language sql security invoker set search_path = '' as $$
+  select silla_api.silla_solicitud($1,$2);
+$$;
+revoke all on function public.silla_solicitud(text,jsonb) from public, anon, authenticated, service_role;
 grant execute on function public.silla_solicitud(text,jsonb) to anon;
 
 -- La referencia de alta solo se entrega al servidor. No viaja al navegador.
-create function public.silla_reservar(alias_solicitado text, codigo text) returns uuid
+create function silla_api.silla_reservar(alias_solicitado text, codigo text) returns uuid
 language sql security definer set search_path = '' as $$
   select s.alta from silla.solicitudes s
     where s.usuario=alias_solicitado and s.estado='Aprobada' and s.vence>clock_timestamp()
       and s.huella=sha256(convert_to(codigo,'UTF8'));
 $$;
-revoke all on function public.silla_reservar(text,text) from public, anon, authenticated;
+revoke all on function silla_api.silla_reservar(text,text) from public, anon, authenticated, service_role;
+grant execute on function silla_api.silla_reservar(text,text) to service_role;
+create function public.silla_reservar(alias_solicitado text, codigo text) returns uuid
+language sql security invoker set search_path = '' as $$
+  select silla_api.silla_reservar($1,$2);
+$$;
+revoke all on function public.silla_reservar(text,text) from public, anon, authenticated, service_role;
 grant execute on function public.silla_reservar(text,text) to service_role;
 
 -- El UUID privado se consume una sola vez, dentro de la transacción de Auth.
@@ -119,7 +134,7 @@ end $$;
 revoke all on all functions in schema silla from public, anon, authenticated;
 
 -- Única puerta pública. El usuario del historial proviene siempre de la sesión.
-create function public.sillacoach(accion text, args jsonb default '{}'::jsonb)
+create function silla_api.sillacoach(accion text, args jsonb default '{}'::jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   yo uuid := auth.uid();
@@ -190,7 +205,13 @@ begin
   if not found then return jsonb_build_object('error','ausente'); end if;
   return jsonb_build_object('ok',true);
 end $$;
-revoke all on function public.sillacoach(text,jsonb) from public, anon, authenticated;
+revoke all on function silla_api.sillacoach(text,jsonb) from public, anon, authenticated, service_role;
+grant execute on function silla_api.sillacoach(text,jsonb) to authenticated;
+create function public.sillacoach(accion text, args jsonb default '{}'::jsonb) returns jsonb
+language sql security invoker set search_path = '' as $$
+  select silla_api.sillacoach($1,$2);
+$$;
+revoke all on function public.sillacoach(text,jsonb) from public, anon, authenticated, service_role;
 grant execute on function public.sillacoach(text,jsonb) to authenticated;
 notify pgrst,'reload schema';
 commit;

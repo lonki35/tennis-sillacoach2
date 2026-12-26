@@ -9,7 +9,13 @@
 5. Cada jugador administra su perfil, partidos y rivales. Los registros deportivos se leen y guardan según la sesión. El listado administrativo no contiene historiales.
 6. **Bloquear** suspende el acceso a los datos y conserva el historial. **Desbloquear** exige una nueva sesión. Para **Eliminar** hay que bloquear primero y escribir el usuario. La eliminación borra la cuenta y sus registros del servidor. No elimina copias descargadas ni datos guardados en otros dispositivos.
 
-El usuario identifica la cuenta, sin correo de contacto. No se envían correos ni hay recuperación de contraseña por correo. Conserva tu contraseña. No compartas el perfil del navegador en un dispositivo público.
+## Gmail y acceso
+
+1. Entra con tu usuario habitual. En **Cuenta → Configuración**, escribe tu Gmail y la contraseña actual, y pulsa **Verificar mi Gmail**. Revisa Spam si no ves el correo. Confirma únicamente si reconoces al usuario indicado en el mensaje. Vuelve a la app y toca **Ya confirmé mi Gmail**.
+2. Para recuperar una contraseña, pulsa **Olvidé mi contraseña** en la pantalla de inicio. Escribe el mismo Gmail, abre el enlace y confirma dos veces la nueva contraseña. Antes de olvidar tu contraseña debes haber verificado el correo.
+3. Para cambiar el usuario, la contraseña o ambos, entra en **Cuenta → Configuración → Cambiar usuario o contraseña**. Abre el enlace y rellena solo los datos que deseas modificar. Termina el partido y sincroniza los cambios antes de iniciar este proceso.
+4. Los enlaces duran 20 minutos. No los compartas. El cambio de credenciales conserva la identidad del jugador y los datos, e invalida el acceso anterior. Si usas otro dispositivo, inicia sesión de nuevo. La recuperación no levanta un bloqueo del administrador.
+5. Cada Gmail puede vincularse una sola vez. No existe una opción para reemplazar un Gmail ya verificado desde la app. Si no puedes acceder al correo, contacta al responsable. No envíes tu contraseña ni los enlaces a terceros.
 
 ## Partidos y actualizaciones
 
@@ -34,6 +40,12 @@ select silla.designar_titular('usuario_confirmado', 'numero_confirmado');
 No publicar esos valores ni el código privado de seguimiento. El primer visitante no obtiene privilegios automáticamente. Hay un solo administrador.
 5. Comprobar el alta, la separación de datos y el acceso del titular en un ensayo con el servidor real. Publicar en main cuando la configuración esté verificada. Mantener la URL y el alcance de la PWA. Verificar en Android el respaldo y la importación del historial antes de invitar a más jugadores.
 6. El almacenamiento usa una instantánea por jugador, limitada a 12 MiB en la base. El espacio local del navegador puede ser menor. Para una comunidad grande conviene separar los partidos y añadir control de abuso por origen. Actualmente hay límites globales de solicitudes. No hay restauración de cuentas borradas desde la aplicación.
+
+## Servidor de correo
+
+Sobre la base ya instalada, aplica **servidor/seguridad.sql** una sola vez. Despliega **servidor/seguridad/index.ts** en la función **seguridad**, con autenticación gestionada dentro de la función. La vinculación exige una sesión activa y la contraseña actual. La recuperación recibe el Gmail y devuelve una respuesta genérica. Los cambios exigen un enlace válido.
+
+En **Edge Functions → Secrets**, guarda la clave de Brevo como `BREVO_API_KEY`. Con más de un remitente activo, define también `BREVO_SENDER` con la dirección verificada que debe enviar los mensajes. La clave nunca se incluye en los archivos de la aplicación. Comprueba la entrega vinculando tu propio Gmail. El envío se limita a una solicitud por minuto y ocho por día por cuenta o dirección, con un máximo global de 240 al día.
 
 ## Verificación
 

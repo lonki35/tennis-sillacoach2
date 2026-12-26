@@ -47,9 +47,12 @@ async function revalidar(c:{usuario:string,id:string},password:string){
  return out.ok&&fresh.user?.id===c.id;
 }
 let cache:{email:string,until:number}|undefined;
+let proximaConsulta=0;
 async function remitente(){
  if(!api)return;
  if(cache&&cache.until>Date.now())return cache.email;
+ if(proximaConsulta>Date.now())return;
+ proximaConsulta=Date.now()+30000;
  const r=await fetch('https://api.brevo.com/v3/senders',{headers:{'api-key':api,accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(4500)});
  if(!r.ok){console.warn('SILLA_REMITENTE',r.status);return;}
  const data=await r.json();
@@ -91,9 +94,10 @@ Deno.serve(async(req:Request)=>{
    const b=await req.json();
    if(!b||typeof b!=='object'||JSON.stringify(b).length>2048)return error('invalido');
    const a=str(b.accion),correo=str(b.correo).trim().toLowerCase();
+   if(a==='disponibilidad')return answer({ok:!!(await remitente())});
    if(a==='recuperar'){
      if(!gmail.test(correo))return error('correo');
-     if(!api)return error('envio');
+     if(!await remitente())return error('envio');
      // Desacoplar la entrega de la respuesta evita divulgar quién tiene cuenta.
      const tarea=enviar('recuperar',{correo}).catch(()=>{console.warn('SILLA_RECUPERAR');});
      EdgeRuntime.waitUntil(tarea);
@@ -117,7 +121,7 @@ Deno.serve(async(req:Request)=>{
    if(!['estado','vincular','cambiar'].includes(a))return error('invalido');
    const c=await cuenta(req);
    if(!c)return error('sesion');
-   if(a==='estado')return answer(await db('estado',{id:c.id}));
+   if(a==='estado')return answer({...await db('estado',{id:c.id}),configurado:!!api});
    if(!api)return error('envio');
    if(a==='vincular'){
      if(!gmail.test(correo))return error('correo');

@@ -3,7 +3,7 @@
 const scope=self.registration.scope;
 const prefix='sillacoach-'+scope+'-';
 const files=['index.html','score.js','coach.js','evolution.js','context.js','mobile.js','mobile.css',
-  'partido.js','cuentas.css','config.js','cuentas.js','manifest.webmanifest','icon-192.png','icon-512.png'];
+  'partido.js','cuentas.css','config.js','cuentas.js','seguridad.html','seguridad.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 const url=file=>new URL(file,scope).href;
 const control=prefix+'indice';
 const key=url('silla-version');

@@ -3,6 +3,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
 const players=new Map(),invites=new Map(),errors=[];
 const player=(id,admin=false)=>({id,usuario:id,nombre:id,admin,revision:0,datos:null,ultima:null});
 players.set('admin',player('admin',true));players.set('dos2',player('dos2'));
+let vinculado=false,cambios=0;
 let version=1,offline=false,broken=false;
 const server=http.createServer((req,res)=>{
  const path=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';
@@ -11,7 +12,7 @@ const server=http.createServer((req,res)=>{
  if(!fs.existsSync(path)){res.writeHead(404);return res.end();}
  res.setHeader('Content-Type',({'html':'text/html','js':'text/javascript','css':'text/css','webmanifest':'application/manifest+json'})[path.split('.').pop()]+';charset=UTF-8');
  if(path==='config.js')return res.end("window.SILLA_CONFIG={url:'https://test.supabase.co',key:'sb_publishable_prueba'};");
- res.end(fs.readFileSync(path,'utf8').replace('<title>Tennis','<title>'+version+' Tennis'));
+ res.end(fs.readFileSync(path,'utf8').replace('https://fbvuhppnyacvgfjetvwn.supabase.co','https://test.supabase.co').replace('<title>Tennis','<title>'+version+' Tennis'));
 });
 async function mock(route){
  if(offline)return route.abort();
@@ -19,6 +20,15 @@ async function mock(route){
  const done=(json,status=200)=>route.fulfill({json,status,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'}});
  if(req.method()==='OPTIONS')return done({});
  const {email,usuario,codigo,accion,args}=req.postDataJSON();
+ if(req.url().includes('/seguridad')){
+   const b=req.postDataJSON();
+   if(accion==='estado')return done({correo:vinculado?'prueba@gmail.com':null});
+   if(accion==='vincular')return done({ok:true});
+   if(accion==='verificar'){vinculado=true;return done({ok:true});}
+   if(accion==='guardar'){cambios++;return done({ok:true,usuario:b.usuario||'admin'});}
+   if(accion==='cambiar'||accion==='recuperar')return done({ok:true});
+   return done({error:'invalido'});
+ }
  if(accion==='solicitar'){
    invites.set(args.usuario,{id:args.usuario,nombre:args.nombre,usuario:args.usuario,codigo:args.codigo,estado:'Pendiente',vence:new Date()});
    return done(invites.get(args.usuario));
@@ -68,6 +78,35 @@ async function mock(route){
   await p.goto(origin);await wait('#enter');await noOverflow();
   const snapshot=async(name)=>{if(process.env.CAPTURAR)await p.screenshot({path:'../'+name+'.png'});};
   await snapshot('login');
+  await click('#forgot');await wait('#recoverForm');await noOverflow();
+  await p.fill('#recoveryEmail','prueba@example.org');await click('#sendRecovery');
+  await wait('#accessMsg:has-text("válida de Gmail")');
+  await p.fill('#recoveryEmail','prueba@gmail.com');await click('#sendRecovery');
+  await wait('#accessMsg:has-text("Si ese Gmail")');await snapshot('solicitud');await click('#switchMode');
+  const mail=await ctx.newPage();
+  mail.setDefaultTimeout(5000);
+  const openMail=async kind=>{
+    await mail.goto('about:blank');await mail.goto(origin+'seguridad.html#'+kind+'='+'a'.repeat(64));await mail.waitForSelector('#confirm');
+    assert.equal(mail.url(),origin+'seguridad.html');
+  };
+  await openMail('recuperar');await mail.fill('#newPass','password-prueba');
+  await mail.fill('#repeatPass','otra');await mail.click('#confirm');
+  await mail.waitForSelector('#finishNote:has-text("no coinciden")');assert.equal(cambios,0);
+  await mail.fill('#repeatPass','password-prueba');await mail.click('#confirm');
+  await mail.waitForSelector('#heading:has-text("Cambios guardados")');assert.equal(cambios,1);
+  await mail.goto('about:blank');await mail.goto(origin+'seguridad.html#recuperar=mal');await mail.waitForSelector('#heading:has-text("no disponible")');
+  await login('dos2');await wait('#quickRival');await click('#openPanel');await click('#securityBox summary');
+  await wait('#bindPass');await p.fill('#bindEmail','prueba@gmail.com');await p.fill('#bindPass','password-prueba');
+  await click('#bindSend');await wait('#mailNote:has-text("Enlace enviado")');await noOverflow();
+  assert.equal(await p.inputValue('#bindPass'),'');await openMail('vincular');assert.ok(!vinculado);
+  await mail.click('#confirm');await mail.waitForSelector('#heading:has-text("Gmail verificado")');
+  await click('#refreshMail');await wait('#changeLogin');await snapshot('configurar');
+  await click('#changeLogin');await wait('#mailNote:has-text("Enlace enviado")');
+  await openMail('cambiar');await mail.fill('#newAlias','usuario2');await mail.click('#confirm');
+  await mail.waitForSelector('#purpose:has-text("usuario2")');assert.equal(cambios,2);
+  await mail.close();await click('#signOut');await wait('#enter');
+  console.log('OK · Gmail, recuperación, cambio de usuario, limpieza de enlace y errores');
+
   await p.evaluate(()=>localStorage.setItem('sillacoach-completa-v1',JSON.stringify({version:2,next:1,history:[],active:null,rivals:[{id:'old',name:'Antiguo'}]})));
   await login('admin');await wait('#importLegacy');await click('#importLegacy');await wait('#quickRival');
   assert.equal(players.get('admin').datos.rivals[0].name,'Antiguo');

@@ -18,6 +18,11 @@
    <label id="passGroup">Contraseña<input required type="password" id="accountPass" autocomplete="current-password" maxlength="72"></label>
    <button class="primary" id="enter">Iniciar sesión</button>
   </form>
+  <button id="forgot" class="textAction wide" type="button">Olvidé mi contraseña</button>
+  <form id="recoverForm" method="post" hidden>
+   <label>Gmail verificado<input id="recoveryEmail" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" required placeholder="tuusuario@gmail.com" maxlength="74"></label>
+   <button class="primary" id="sendRecovery">Enviar enlace</button>
+  </form>
   <button class="wide" id="switchMode">Solicitar acceso</button>
   <details id="tracking"><summary>Consultar mi solicitud</summary>
    <label>Código privado de seguimiento<input id="ticket" spellcheck="false" autocomplete="off" maxlength="32" autocapitalize="none"></label>
@@ -40,6 +45,20 @@
   <button id="exportLegacy">Respaldar original</button>
   <button class="primary" id="importLegacy">Importar a mi cuenta</button>
  </div>
+ <details id="securityBox">
+  <summary>Configuración <span>Usuario y contraseña</span></summary>
+  <div id="securityPane">
+   <p class="muted" id="mailStatus" role="status"></p>
+   <form id="bindForm" method="post" hidden>
+    <label>Gmail de recuperación<input id="bindEmail" type="email" autocomplete="email" inputmode="email" spellcheck="false" autocapitalize="none" maxlength="74" required placeholder="tuusuario@gmail.com"></label>
+    <label>Contraseña actual<input id="bindPass" type="password" autocomplete="current-password" required maxlength="72"></label>
+    <button id="bindSend" class="primary">Verificar mi Gmail</button>
+   </form>
+   <button id="changeLogin" class="primary" hidden>Cambiar usuario o contraseña</button>
+   <p id="mailNote" role="status"></p>
+   <button id="refreshMail" type="button" class="textAction">Revisar verificación</button>
+  </div>
+ </details>
  <div id="ownerTools" hidden>
   <p class="kicker">ADMINISTRACIÓN</p><h2>Jugadores</h2>
   <p class="muted">Verifica el número de solicitud con el jugador antes de aprobar. No le pidas su código privado.</p>

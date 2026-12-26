@@ -18,6 +18,11 @@
     red:'No se pudo conectar. Comprueba tu conexión y reintenta.',
     sesion:'Vuelve a iniciar sesión.', base:'El servidor no pudo completar la operación. Revisa la configuración.',
     conflicto:'Hay una versión distinta en otro dispositivo.', ocupado:'Esta cuenta está abierta en otra pestaña. Ciérrala antes de reintentar.',
+    correo:'Ingresa una dirección válida de Gmail, sin espacios ni alias con +.',
+    sin_correo:'Primero verifica tu Gmail en Configuración.',
+    actual:'Revisa tu contraseña actual e inténtalo de nuevo.',
+    envio:'El envío de correos aún no está disponible. Intenta más tarde o avisa al administrador.',
+    servicio:'No se pudo completar la operación. Vuelve a intentarlo.',
     local:'No se pudo abrir el borrador local. Conserva los datos del navegador.'
   };
   function failure(key){return Object.assign(new Error(explain[key]||explain.base),{key});}
@@ -82,6 +87,10 @@
   const ticketKey=root+'solicitud';
   function modeForm(next){
     mode=next;
+    const recover=mode==='recover';
+    $('sign').hidden=recover;$('forgot').hidden=mode!=='login';
+    $('recoverForm').hidden=!recover;
+    $('accountUser').disabled=recover;
     const signup=mode==='request',activate=mode==='activate';
     $('accountName').required=signup;$('nameGroup').hidden=!signup;
     $('accountPass').required=!signup;$('passGroup').hidden=signup;
@@ -92,9 +101,83 @@
     $('accessHint').textContent=signup?'El administrador revisará tu nombre y usuario. Al aprobarte podrás crear tu contraseña.':activate?'Crea una contraseña de al menos 12 caracteres para activar tu cuenta.':'Accede a tus partidos, rivales y estadísticas.';
     $('enter').textContent=signup?'Enviar solicitud':activate?'Activar mi cuenta':'Iniciar sesión';
     $('switchMode').textContent=next==='login'?'Solicitar acceso':'Volver al inicio de sesión';
+    if(recover){
+      $('accessTitle').textContent='Recuperar contraseña';
+      $('accessHint').textContent='Escribe el Gmail que verificaste en Cuenta → Configuración. El enlace dura 20 minutos.';
+      $('recoveryEmail').focus();
+    }
     $('tracking').hidden=next!=='login';$('tracking').open=false;$('accessMsg').textContent='';
   }
   $('switchMode').onclick=()=>modeForm(mode==='login'?'request':'login');
+  $('forgot').onclick=()=>modeForm('recover');
+  const normalizeMail=input=>{
+    const correo=input.value.trim().toLowerCase();
+    if(!/^[a-z0-9](?:[a-z0-9]|\.(?=[a-z0-9])){0,63}@gmail\.com$/.test(correo))throw failure('correo');
+    return correo;
+  };
+  async function security(accion,datos={}){
+    const auth=accion!=='recuperar';
+    if(auth&&session.expires_at*1000<Date.now()+60000)await refresh();
+    const r=await post('/functions/v1/seguridad',{accion,...datos},auth?session.access_token:null);
+    if(r.error==='limite')throw Error('Espera un minuto para reenviar. Hay un límite diario de solicitudes.');
+    if(r.error)throw failure(r.error);
+    return r;
+  }
+  $('recoverForm').onsubmit=async e=>{
+    e.preventDefault();
+    $('sendRecovery').disabled=$('switchMode').disabled=true;
+    $('accessMsg').textContent='Solicitando enlace…';
+    try{
+      await security('recuperar',{correo:normalizeMail($('recoveryEmail'))});
+      $('recoverForm').reset();
+      $('accessMsg').textContent='Si ese Gmail está verificado y la cuenta está activa, recibirás un enlace. Revisa también Spam. Si no llega, espera un minuto antes de reintentar.';
+    }catch(err){$('accessMsg').textContent=err.message;}
+    finally{$('sendRecovery').disabled=$('switchMode').disabled=false;}
+  };
+  const mailNote=(msg,done=false)=>{
+    $('mailNote').textContent=msg;$('mailNote').classList.toggle('done',done);
+  };
+  async function mailStatus(){
+    $('refreshMail').disabled=true;
+    $('bindForm').hidden=$('changeLogin').hidden=true;
+    $('mailStatus').textContent='Consultando tu cuenta…';mailNote('');
+    try{
+      const {correo,configurado}=await security('estado');
+      if(configurado===false){
+        $('mailStatus').textContent=current.admin?'Falta activar el envío de correos en Supabase. Guarda BREVO_API_KEY en Edge Functions → Secrets y vuelve a comprobar.':'El envío de Gmail está pendiente de activación por el administrador.';
+        $('refreshMail').textContent='Volver a comprobar';return;
+      }
+      $('mailStatus').textContent=correo?'Gmail verificado · '+correo+'. Te enviaremos un enlace para cambiar uno o ambos datos.':
+        'Vincula tu Gmail para recuperar la contraseña y cambiar tus datos de acceso. Confirma el enlace solo si reconoces tu usuario.';
+      $('bindForm').hidden=!!correo;$('changeLogin').hidden=!correo;
+      $('refreshMail').textContent=correo?'Actualizar estado':'Ya confirmé mi Gmail';
+    }catch(e){$('mailStatus').textContent=e.message;$('refreshMail').textContent='Reintentar';}
+    finally{$('refreshMail').disabled=false;}
+  }
+  $('securityBox').ontoggle=()=>{
+    if($('securityBox').open)void mailStatus();
+    else $('bindPass').value='';
+  };
+  $('myPanel').addEventListener('close',()=>{$('securityBox').open=false;$('bindForm').reset();mailNote('');});
+  $('refreshMail').onclick=mailStatus;
+  async function sendSecurity(bind){
+    $('bindSend').disabled=$('changeLogin').disabled=$('refreshMail').disabled=true;
+    mailNote('Solicitando enlace…');
+    try{
+      if(bind)await security('vincular',{correo:normalizeMail($('bindEmail')),actual:$('bindPass').value});
+      else{
+        if(pending||posting||conflict||local?.active)throw Error('Finaliza el partido y sincroniza los cambios antes de actualizar tus credenciales.');
+        await security('cambiar');
+      }
+      mailNote('Enlace enviado. Revisa tu Gmail y la carpeta Spam. Tienes 20 minutos. '+(bind?'Confirma el enlace y pulsa «Ya confirmé mi Gmail».':'Al guardar el cambio tendrás que volver a iniciar sesión.'),true);
+    }catch(e){mailNote(e.message);}
+    finally{
+      $('bindPass').value='';
+      $('bindSend').disabled=$('changeLogin').disabled=$('refreshMail').disabled=false;
+    }
+  }
+  $('bindForm').onsubmit=e=>{e.preventDefault();void sendSecurity(true);};
+  $('changeLogin').onclick=()=>sendSecurity(false);
   async function track(accion,args){
     const r=await post('/rest/v1/rpc/silla_solicitud',{accion,args});
     if(r.error)throw failure(r.error);

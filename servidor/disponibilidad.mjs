@@ -29,5 +29,6 @@ assert.ok([401,403].includes(privado.status));
 const seguridad=async body=>(await check('/functions/v1/seguridad',body)).json();
 assert.equal((await seguridad({accion:'estado'})).error,'sesion');
 assert.equal((await seguridad({accion:'verificar',token:codigo+codigo})).error,'vencido');
-const prueba=await seguridad({accion:'recuperar',correo:'prueba.'+codigo+'@gmail.com'});
-console.log(prueba.ok?'Servicio de recuperación habilitado':'Servicio de recuperación pendiente de configuración',prueba.error||'');
+const prueba=await seguridad({accion:'disponibilidad'});
+assert.equal(typeof prueba.ok,'boolean');
+console.log(prueba.ok?'Brevo reconoce el remitente activo.':'Brevo pendiente de configuración. No se envió ningún correo.');

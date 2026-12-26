@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es-CL"><head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <meta name="referrer" content="no-referrer">
+ <meta name="robots" content="noindex,nofollow">
+ <meta name="theme-color" content="#000000">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src https://fbvuhppnyacvgfjetvwn.supabase.co; base-uri 'none'; form-action 'none'">
+ <title>Seguridad · Tennis SillaCoach</title>
+ <style>
+ :root{--accent:#edff00}*{box-sizing:border-box}body{margin:0;font:16px system-ui;background:black;color:white}
+ input,button{font:inherit;color:inherit;min-height:48px;border-radius:10px;padding:12px}
+ button{font-weight:700;cursor:pointer;border:0}button:disabled{opacity:.6}
+ .primary{margin-top:15px;width:100%;color:black;background:var(--accent);min-height:56px}
+ p{margin:6px 0 14px}#purpose{color:#bcc6c8}input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+ </style>
+ <link rel="stylesheet" href="./cuentas.css">
+</head><body>
+ <main id="finishScreen" class="identity">
+  <div class="brandline"><img src="./icon-192.png" alt="" width="44" height="44"> Tennis SillaCoach</div>
+  <p class="kicker">SEGURIDAD DE LA CUENTA</p>
+  <h1 id="heading">Revisando el enlace…</h1>
+  <p id="purpose">Necesitas conexión a internet para continuar.</p>
+  <form method="post" id="finish" hidden>
+   <div id="credentials">
+    <label id="aliasLine">Nuevo usuario<input id="newAlias" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" pattern="[a-zA-Z0-9][a-zA-Z0-9_\-]{3,23}" title="Usa entre 4 y 24 letras sin tildes, números, guion o guion bajo. Empieza con una letra o número."></label>
+    <label>Nueva contraseña<input id="newPass" type="password" autocomplete="new-password" minlength="12" maxlength="72"></label>
+    <small>Usa al menos 12 caracteres.</small>
+    <label>Repite la contraseña<input id="repeatPass" type="password" autocomplete="new-password" maxlength="72"></label>
+   </div>
+   <button id="confirm" class="primary" type="submit">Guardar cambios</button>
+  </form>
+  <p role="status" id="finishNote"></p>
+  <a href="./" id="home">Volver a Tennis SillaCoach</a>
+ </main>
+ <script src="./config.js"></script><script src="./seguridad.js"></script>
+</body></html>

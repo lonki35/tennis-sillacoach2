@@ -2,7 +2,7 @@
 // Solo archivos públicos de la aplicación. Los datos y las credenciales nunca pasan por la caché.
 const scope=self.registration.scope;
 const prefix='sillacoach-'+scope+'-';
-const files=['index.html','score.js','coach.js','evolution.js','context.js','mobile.js','mobile.css',
+const files=['index.html','score.js','tactica.js','coach.js','evolution.js','context.js','mobile.js','mobile.css',
   'partido.js','cuentas.css','config.js','cuentas.js','seguridad.html','seguridad.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 const url=file=>new URL(file,scope).href;
 const control=prefix+'indice';

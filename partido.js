@@ -1,6 +1,6 @@
 'use strict';
 const get = id => document.getElementById(id);
-const screens = ['setup','marker','breath','feel','advice','close','report','historyScreen','historyEdit','player','stats','rivals'];
+const screens = ['setup','marker','bench','close','report','historyScreen','historyEdit','player','stats','rivals'];
 let data = SillaScore.migrate(SillaAccount.initial());
 const active = () => data.active;
 const score = () => active().sets[active().set];
@@ -45,17 +45,13 @@ function tick(now = Date.now()) {
    save();
   }
   get('matchClock').textContent = clock(elapsed(match,now),true);
-  const remaining = expired ? 0 : match.restEnd === null ? restLength(match) : match.restEnd-now;
+  const remaining = match.restEnd == null ? restLength(match) : match.restEnd-now;
   if(!expired)updateRestAlert(match,now);
   get('restClock').textContent = clock(remaining);
   get('rest').textContent = match.restStarted!=null ? 'INICIAR JUEGO' : 'INICIAR DESCANSO';
-  if (!get('breath').hidden) {
-    const left = match.breathEnd-now;
-    if (left <= 0) openFeel();
-    else {
-      get('cue').textContent = (now-match.breathStart)%5000 < 2000 ? 'Inhala suave' : 'Exhala lento';
-      get('breathSeconds').textContent = Math.ceil(left/1000)+' s';
-    }
+  if (!get('bench').hidden) {
+    if(expired)openMarker();
+    else refreshBenchClock(match,now);
   }
 }
 
@@ -104,7 +100,7 @@ for (const field of ['me','rival']) get(field+'Up').onclick = () => {
   const played=match.sets[index];
   if(played.me+played.rival!==beforeGames)(played.sequence??=[]).push({me:played.me,rival:played.rival,stats:{...(match.shotsBySet?.[index]??{})}});
   (match.progress??=[]).push({set:index,me:played.me,rival:played.rival});
-  if(match.undo){match.undo.scoreRun=match.scoreRun;match.undo.pointTracking=pointTracking;}
+  if(match.undo){match.undo.scoreRun=match.scoreRun??null;match.undo.pointTracking=pointTracking;}
   match.scoreRun=nextRun(match.scoreRun,field,unit);
   if(unit==='punto')match.pointTracking=false;
 
@@ -119,20 +115,41 @@ get('confirmSet').onclick=()=>{
  played.evolutionStats=Object.fromEntries(['winners','errors','aces','doubleFaults'].map(key=>[key,match.shotsBySet?.[set]?.[key]??0]));
  played.evolution=SetEvolution.calculate(played);
  SillaScore.confirm(match);
- if(match.set!==set && match.end===null)Object.assign(match,{setBreakFor:match.set,restEnd:null,breathEnd:null,offered:false});
+ if(match.set!==set && match.end===null){
+   Object.assign(match,{setBreakFor:match.set,restEnd:null,breathEnd:null,offered:false});
+   if(typeof played.firstServer==='boolean')score().firstServer=played.firstServer!==((played.me+played.rival)%2===1);
+ }
  if(!save())Object.assign(match,snapshot);
  renderScore();tick();
- get('setEvolution').replaceChildren(evolutionCard(played,set));
+ get('setEvolution').replaceChildren(evolutionCard(played,set));get('setEvolution').hidden=false;
 };
 for(const button of document.querySelectorAll('[data-third]'))button.onclick=()=>{
  const match=active(),before={format:match.format,sets:match.sets};
  match.format=button.dataset.third;
- match.sets=match.sets.map((set,i)=>i===2?{me:0,rival:0,super:match.format==='super',tieOnly:match.format==='tie'}:set);
+ match.sets=match.sets.map((set,i)=>i===2?{me:0,rival:0,firstServer:set.firstServer,super:match.format==='super',tieOnly:match.format==='tie'}:set);
  if(!save())Object.assign(match,before);
  renderScore();
 };
 get('undo').onclick = () => {
-  SillaScore.undo(active());
+  const m=active(),frame=SillaTactics.key(m),set=m.set,first=score().firstServer;
+  SillaScore.undo(m);
+  if(m.set===set)score().firstServer=first;
+  if(SillaTactics.key(m)!==frame){
+    // Keep the observations, but mark the incorrect score as corrected.
+    const corrected=m.observations.filter(o=>o.frame===frame&&o.court);
+    const now=score().points||score();
+    for(const o of corrected){
+      const earlier=m.observations.find(x=>x!==o&&x.frame===SillaTactics.key(m)&&x.court);
+      if(earlier){
+        if(!o.quality&&earlier.quality)for(const field of ['who','shot','quality','side'])o[field]=earlier[field];
+        o.court={...earlier.court,...o.court};
+        if(earlier.levels){o.levels={...earlier.levels,...o.levels};o.groupedFeelings=true;}
+        m.observations=m.observations.filter(x=>x!==earlier);
+      }
+      Object.assign(o,{frame:SillaTactics.key(m),set:m.set+1,score:[now.me,now.rival],scoreLabel:SillaScore.label(score()),unit:SillaTactics.point(score())?'puntos':'games'});
+      delete o.plan;
+    }
+  }
   save(); renderScore(); tick();
 };
 get('setupForm').onchange = () => {
@@ -158,7 +175,7 @@ get('setupForm').onsubmit = event => {
 };
 function openMarker() {
   show('marker'); renderScore();
-  if (active().breathEnd > Date.now()) show('breath');
+  window.scrollTo(0,0);
   tick();
   if (active().legacyManual) get('notice').textContent='El marcador manual anterior tiene un resultado fuera del formato automático. Puedes guardarlo como inconcluso.';
 }
@@ -175,28 +192,8 @@ get('rest').onclick = () => {
  if(!save())Object.assign(match,snapshot);
  tick();
 };
-function critical({me,rival,tie,points,super:isSuper}) {
-  return !!points || isSuper || tie || (me===6 && rival===6) || (me<rival && (rival-me>=3 || rival===5 || (me===5 && rival===6)));
-}
-function renderPlan(id,plan){
- const root=get(id);root.replaceChildren();
- for(const line of plan.split('\n')){
-  const [label,...copy]=line.split(' · ');
-  const card=document.createElement('div');card.className='plan-step';
-  const heading=document.createElement('strong');heading.textContent=label;
-  const body=document.createElement('p');body.textContent=copy.join(' · ');
-  card.append(heading,body);root.append(card);
- }
-}
 function nextRun(previous,side,unit){
  return {side,unit,count:previous?.side===side&&previous.unit===unit?previous.count+1:1};
-}
-function describeRun(match){
- const events=match.manualPoints??[];
- const last=events.at(-1);
- const run=match.pointTracking?(last?{side:last,unit:'punto',count:events.length-events.findLastIndex(side=>side!==last)-1}:null):match.scoreRun;
- if(!run||run.count<2)return 'Racha reciente sin confirmar.';
- return (run.side==='me'?'Ganaste ':'Perdiste ')+run.count+' '+run.unit+'s seguidos. '+(run.side==='me'?'Sostén el patrón que te funciona.':'Recupera margen y juega una pelota más.');
 }
 function evolutionCard(set,index){
  const a=set.evolution??SetEvolution.calculate(set),card=document.createElement('section');card.className='card';
@@ -214,7 +211,7 @@ function renderShotCounters(match,completed){
  const server=document.createElement('select');server.className='edit-field';
  for(const [v,t] of [['','Sin registrar'],['me','YO'],['rival','RIVAL']])server.add(new Option(t,v));
  server.value=typeof score().firstServer==='boolean'?(score().firstServer?'me':'rival'):'';
- server.disabled=completed;server.onchange=()=>{if(server.value)score().firstServer=server.value==='me';else delete score().firstServer;save();};
+ server.disabled=completed;server.onchange=()=>{const prev=score().firstServer;if(server.value)score().firstServer=server.value==='me';else delete score().firstServer;if(!save())score().firstServer=prev;renderScore();};
  serverLabel.append(server);root.append(serverLabel);
  get('setEvolution').replaceChildren();
  const previous=match.sets[match.set-1];if(previous?.evolution)get('setEvolution').append(evolutionCard(previous,match.set-1));
@@ -241,37 +238,8 @@ function renderShotCounters(match,completed){
   card.append(label,row);root.append(card);
  }
 }
-function openFeel() {
-  active().breathEnd = null;
-  get('feelForm').reset();
-  const match=active();
-  const key=[match.set,score().me,score().rival,score().points?.me,score().points?.rival,match.restEnd].join('/');
-  if(match.feelingDraft?.key!==key)match.feelingDraft={key,levels:{...(match.lastFeelings?.levels??[...match.observations].reverse().find(item=>item.levels&&!item.closing)?.levels??{})},moments:{...(match.lastFeelings?.moments??{})}};
-  renderFeelings('feelingControls','feelAlert',match.feelingDraft.levels);
-
-  get('optional').open = false;
-  get('sideLabel').hidden = true;
-  save(); show('feel');
-}
-get('next').onclick = () => {
-  const match = active();
-  const now = Date.now();
-  const duration = Math.min(15000,match.restEnd===null ? 15000 : match.restEnd-now);
-  if (match.restEnd!==null && !match.offered && duration>0 && critical(score())) {
-    Object.assign(match,{offered:true,breathStart:now,breathEnd:now+duration});
-    save(); show('breath'); tick(now);
-  } else openFeel();
-};
-get('skip').onclick = openFeel;
-get('feelForm').onchange = () => { get('sideLabel').hidden = get('feelForm').elements.shot.value !== 'Paralelo'; };
 for (const button of document.querySelectorAll('[data-marker]')) button.onclick = openMarker;
-const positive = quality => ['Consistente','Ganando puntos'].includes(quality);
 const negative = quality => ['Inconsistente','Fallando'].includes(quality);
-function serve(hand) {
-  if (hand==='Diestro') return 'Busca su revés con el saque: a la T desde iguales y abierto desde ventaja.';
-  if (hand==='Zurdo') return 'Busca su revés con el saque: abierto desde iguales y a la T desde ventaja.';
-  return 'Saca con margen y observa desde qué lado devuelve más corto.';
-}
 const fixes = {
   Saque:'Apunta a una zona amplia del cuadro y conserva el mismo ritmo de lanzamiento.',
   'Golpes ganadores':'Construye el punto cruzado y acelera con una pelota corta y equilibrado.',
@@ -285,68 +253,6 @@ const drills = {
   Red:'Practica 12 aproximaciones seguidas de volea. Meta: colocar 8 primeras voleas dentro.',
   'Revés':'Practica 3 series de 10 reveses cruzados. Meta: 8 dentro por serie.',
   Paralelo:'Golpea 10 paralelos tras pelota cómoda. Meta: 7 dentro con margen lateral.'
-};
-function tactical(match, observation, ms) {
-  const long = ms >= 75*60000;
-  const tired = ['Media','Alta'].includes(observation.fatigue);
-  const previous = [...match.observations].reverse().find(item => item.quality);
-  const observed = observation.quality ? observation : previous;
-  const calm = 'Antes de sacar, exhala y elige un solo objetivo.';
-  if (tired) return long
-    ? ['Simplifica: juega cruzado con margen. Acorta el punto cuando recibas una pelota corta y puedas tomar la iniciativa.', fixes.Red]
-    : ['Juega cruzado con altura. Cambia de dirección solo con una pelota cómoda.', calm];
-  if (observed?.who==='Rival' && observed.shot==='Revés' && negative(observed.quality)) return [serve(match.hand),'Si devuelve corto, busca una zona amplia para el siguiente golpe.'];
-  if (observed?.who==='Yo' && negative(observed.quality)) return [fixes[observed.shot],calm];
-  if (observed?.who==='Yo' && positive(observed.quality)) {
-    if (observed.shot==='Paralelo' && observed.side && match.hand!=='Desconocida') {
-      const wing = (observed.side==='Izquierda')===(match.hand==='Diestro') ? 'derecha' : 'revés';
-      return ['Mantén el paralelo desde tu '+observed.side.toLowerCase()+' cuando tengas una pelota cómoda. Si el rival está centrado, va hacia su '+wing+'.', fixes.Paralelo];
-    }
-    return ['Mantén el patrón que te funciona en '+observed.shot.toLowerCase()+'. '+fixes[observed.shot],long && !observation.fatigue ? 'En el próximo cambio, registra cómo te sientes.' : calm];
-  }
-  if (observed?.who==='Rival' && observed.shot==='Saque' && negative(observed.quality)) return ['En el segundo saque rival, devuelve profundo con margen. Avanza si la siguiente pelota queda corta.',calm];
-  if (observed?.who==='Rival' && positive(observed.quality) && observed.shot==='Red') return ['Cuando el rival suba, juega bajo a sus pies o usa un globo si queda cerca de la red.',calm];
-  if (observed?.who==='Rival' && positive(observed.quality) && observed.shot==='Saque') return ['Bloquea la devolución profunda al centro para neutralizar el saque.',calm];
-  if (observation.confidence==='Baja' || critical(match.sets[match.set])) return ['Asegura el primer saque con margen y juega la siguiente pelota cruzada.',calm];
-  if (match.goals.includes('Elegir mejor cuándo subir a la red')) return [fixes.Red,calm];
-  if (match.goals.includes('Asegurar el primer saque')) return [fixes.Saque,calm];
-  return ['Sin un patrón observado, juega cruzado con margen y cambia de dirección con una pelota cómoda.',long && !observation.fatigue ? 'En el próximo cambio, registra cómo te sientes.' : calm];
-}
-get('feelForm').onsubmit = event => {
-  event.preventDefault();
-  const match = active();
-  if (get('feelForm').querySelector('button.primary').disabled) return;
-  const ms = elapsed(match);
-  const fields = Object.fromEntries(new FormData(event.currentTarget));
-  const observation = {...fields,unit:score().points||score().super?'puntos':'games',minute:Math.floor(ms/60000),set:match.set+1,score:[(score().points??score()).me,(score().points??score()).rival],scoreLabel:SillaScore.label(score())};
-  observation.levels = readFeelings(fields);
-  observation.feelingMoments=match.feelingDraft.moments;
-  observation.groupedFeelings=true;
-  observation.fatigue = ['', 'Baja','Media','Alta'][observation.levels.fatigue||0];
-  observation.confidence = ['', 'Baja','Media','Alta'][observation.levels.confidence||0];
-  const tacticalReading={...observation,fatigue:observation.levels.fatigue===3?'Alta':observation.levels.fatigue?'Baja':''};
-  const [general] = tactical(match,tacticalReading,ms);
-  const pattern=observation.rivalPattern || [...match.observations].reverse().find(item=>item.rivalPattern)?.rivalPattern || match.rival?.pattern || '';
-  const {serving:tip,receiving:alternative} = pointPlans(match,{...observation,rivalPattern:pattern,
-    rivalServing:observation.rivalServing || [...match.observations].reverse().find(item=>item.rivalServing)?.rivalServing || match.rival?.serve,
-    rivalReturning:observation.rivalReturning || [...match.observations].reverse().find(item=>item.rivalReturning)?.rivalReturning || match.rival?.returning
-  },ms,general);
-  const previous = [...match.observations].reverse().find(item=>item.quality);
-  const source = observation.quality ? observation : previous;
-  const basis = observation.fatigue && observation.fatigue!=='Baja' ? 'Fatiga '+observation.fatigue.toLowerCase() : source ? source.who+' · '+source.shot+' · '+source.quality : 'Marcador, sensaciones y objetivos disponibles';
-  (match.recommendations ??= []).push({minute:observation.minute,set:observation.set,tip,alternative,basis,source:source??null,levels:observation.levels,rivalServing:observation.rivalServing,rivalReturning:observation.rivalReturning,rivalPattern:pattern});
-  if (observation.quality || Object.keys(observation.levels).length || observation.rivalServing || observation.rivalReturning || observation.rivalPattern) match.observations.push(observation);
-  get('adviceHorizon').textContent = observation.unit==='puntos'?'Próximos puntos':'Próximos dos games';
-  get('adviceBasis').textContent = [basis,pattern && readingLabel('rivalPattern',pattern)].filter(Boolean).join(' · ');
-  save();
-  renderPlan('mainTip',tip);
-  renderPlan('otherTip',alternative);
-  get('momentum').textContent=describeRun(match);
-  match.recommendations.at(-1).momentum=get('momentum').textContent;
-
-  match.lastFeelings={levels:{...match.feelingDraft.levels},moments:{...match.feelingDraft.moments}};
-  delete match.feelingDraft;save();
-  show('advice');
 };
 get('finish').onclick = () => {
   get('closeForm').reset();
@@ -411,7 +317,7 @@ function matchReview(match){
  for(const [,key,label] of feelings){
   const values=(match.observations??[]).map(item=>item.levels?.[key]).filter(value=>[1,2,3].includes(value));
   if(values.length>1&&values[0]!==values.at(-1)){
-   const ideal=value=>value===2||(key==='fatigue'&&value===1);
+   const ideal=value=>key==='fatigue'?value===1:value===2;
    const change=!ideal(values[0])&&ideal(values.at(-1))?'volviste a un nivel favorable':ideal(values[0])&&!ideal(values.at(-1))?'terminaste fuera del nivel favorable':'cambió durante el partido';
    context.push(label+' · '+change+' ('+values[0]+' → '+values.at(-1)+').');
   }
@@ -466,11 +372,19 @@ function report(match) {
     'Formato del tercero · '+(match.format==='super'?'Súper tie-break a 10 puntos':match.format==='tie'?'Tie-break a 7 puntos':match.format==='normal'?'Set normal':'Sin informar')
   ]);
   const context = [];
-  if (match.age) context.push('Mi edad · '+match.age+' años.');
-  if (match.age && match.rivalAge) context.push('Edades registradas: '+match.age+' y '+match.rivalAge+' años.');
+  if (match.age&&!match.rivalAge) context.push('Mi edad · '+match.age+' años.');
   const observations = match.observations ?? [];
+  const reads=SillaTactics.entries(match);
+  if(reads.length){
+    const lines=reads.map(o=>{
+      const signals=SillaTactics.explain(o);
+      if(o.quality)signals.push(o.who+' · '+o.shot+' · '+o.quality);
+      return 'Set '+o.set+' · '+o.scoreLabel+' · '+signals.join(' / ')+(o.plan?' — Plan sugerido · '+o.plan.first+' '+o.plan.title+' '+o.plan.close:'');
+    });
+    section('Lecturas y plan de juego',lines);
+  }
   for (const [label,test] of [['Antes de 75 min',minute=>minute<75],['Desde 75 min',minute=>minute>=75]]) {
-    const entries = observations.filter(item=>test(item.minute));
+    const entries = observations.filter(item=>!item.court&&test(item.minute));
     if (!entries.length) continue;
     context.push(label);
     for (const item of entries) {
@@ -490,7 +404,7 @@ function report(match) {
   if (!observations.length) context.push('Sin observaciones durante el partido.');
   section('Resumen y apreciación final',[...(match.finalSummary??matchReview(match)),...(match.finalNote?[match.finalNote]:[])]);
   section('Golpes registrados y evolución',shotAnalysis(match));
-  section('Diagnóstico por tramos',context);
+  if(context.length) section('Diagnóstico por tramos',context);
   if(match.recommendations?.length) section('Recomendaciones de Juego',match.recommendations.flatMap(item=>[
     'Min '+item.minute+' · Set '+item.set+' · '+item.basis+(item.momentum?' · '+item.momentum:''),
     'Sirviendo · '+item.tip,
@@ -498,9 +412,9 @@ function report(match) {
   ]));
   section('Objetivos',match.assessment?.length ? match.assessment.map(([goal,value])=>goal+' — '+value+' (autoevaluación)') : ['Sin objetivos seleccionados.']);
   const priorities = [...new Set(observations.filter(item=>item.who==='Yo' && negative(item.quality)).reverse().map(item=>item.shot))].slice(0,3);
-  const training = priorities.length ? priorities : ['Saque','Revés'];
-  section('Ajustes de juego',training.map(shot=>fixes[shot]));
-  section('Entrenamiento semanal',training.map(shot=>drills[shot]));
+  const training = priorities;
+  if(training.length)section('Ajustes de juego',training.map(shot=>fixes[shot]));
+  if(training.length)section('Entrenamiento semanal',training.map(shot=>drills[shot]));
   show('report');
 }
 
@@ -515,46 +429,28 @@ const feelingGroups=[
  ['Mental','confidence',['Sereno y enfocado','Algo tenso o disperso','Bloqueado o muy frustrado'],[2,1,3],'#ffe3e7'],
  ['Técnico','stroke',['Golpes fluidos y con control','Golpes irregulares, con margen','Golpes sin control o sin margen'],[2,1,3],'#e1f1ff']
 ];
-function renderFeelings(id,alertId,initial={}){
- const root=get(id),quick=id==='feelingControls',chosen={...initial},cards=[];
- root.replaceChildren();
+function renderFeelings(id){
+ const root=get(id);root.replaceChildren();
  for(const [group,key,labels,values,tone] of feelingGroups){
   const field=document.createElement('fieldset');field.className='card feeling-panel';
   field.style.setProperty('--tone',tone);field.style.background=tone;field.style.color='#111';
   const legend=document.createElement('legend');legend.textContent=group;field.append(legend);
   const input=document.createElement('input');input.type='hidden';input.name='level_'+key;field.append(input);
-  const buttons=[];
-  for(const [i,label] of [...labels,'Sin registrar'].entries()){
-   const value=values[i]??0;
+  for(const [i,label] of labels.entries()){
    const button=document.createElement('button');button.type='button';button.className='wide level';
-   button.textContent=i<3?(i+1)+' · '+label:label;
+   button.textContent=label;button.setAttribute('aria-pressed','false');
    button.onclick=()=>{
-    if(quick){
-     const match=active(),draft=match.feelingDraft;
-     const before={levels:draft.levels,moments:draft.moments},last=match.lastFeelings;
-     draft.levels={...draft.levels,[key]:value};
-     draft.moments={...draft.moments,[key]:{minute:Math.floor(elapsed(match)/60000),set:match.set+1,score:SillaScore.label(score())}};
-     match.lastFeelings={levels:draft.levels,moments:draft.moments};
-     if(!save()){Object.assign(draft,before);match.lastFeelings=last;return;}
-    }
-    chosen[key]=value;refresh();
+    input.value=Number(input.value)===values[i]?'':values[i];
+    [...field.querySelectorAll('button')].forEach((b,n)=>b.setAttribute('aria-pressed',String(Number(input.value)===values[n])));
    };
-   field.append(button);buttons.push(button);
+   field.append(button);
   }
-  root.append(field);cards.push({key,values,input,buttons});
+  root.append(field);
  }
- function refresh(){
-  for(const {key,values,input,buttons} of cards){
-   input.value=chosen[key]||'';
-   buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(chosen[key]===(values[i]??0))));
-  }
-  if(alertId)get(alertId).textContent=feelingGroups.filter(([,key,,values])=>chosen[key]===values[2]).length>=2?'Reduce el riesgo: elige una zona amplia y juega con margen.':'';
- }
- refresh();
 }
 function readingLabel(name,value) {
- const select=get('feelForm').elements[name];
- return [...select.options].find(option=>option.value===value)?.textContent||'Sin observar';
+  const field={rivalServing:'serve',rivalReturning:'returning',rivalPattern:'pattern'}[name];
+  return SillaTactics.fields.find(([k])=>k===field)?.[2][value]||'Sin observar';
 }
 function chronologicalHistory() {
   return [...data.history].sort((a,b)=>a.start-b.start || a.number-b.number);
